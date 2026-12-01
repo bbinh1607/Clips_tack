@@ -14,7 +14,8 @@ class ClipboardListContent extends StatelessWidget {
     required this.allItemsEmpty,
     required this.source,
     required this.visibleItems,
-    required this.hasSearchQuery,
+    required this.unlockedClipIds,
+    required this.hasActiveFilters,
     required this.now,
     required this.onOpenItem,
     required this.onShowItemActions,
@@ -28,7 +29,8 @@ class ClipboardListContent extends StatelessWidget {
   final bool allItemsEmpty;
   final List<ClipboardItem> source;
   final List<ClipboardItem> visibleItems;
-  final bool hasSearchQuery;
+  final Set<String> unlockedClipIds;
+  final bool hasActiveFilters;
   final DateTime now;
   final Future<void> Function(ClipboardItem item, Rect? sourceRect) onOpenItem;
   final Future<void> Function(ClipboardItem item) onShowItemActions;
@@ -40,10 +42,10 @@ class ClipboardListContent extends StatelessWidget {
     final l10n = context.l10n;
 
     if (allItemsEmpty) {
-      return const Padding(
-        key: ValueKey('empty-history'),
+      return ListView(
+        key: const ValueKey('empty-history'),
         padding: AppInsets.listWithFab,
-        child: ClipboardEmptyHistory(),
+        children: const [ClipboardEmptyHistory()],
       );
     }
 
@@ -52,7 +54,7 @@ class ClipboardListContent extends StatelessWidget {
     }
 
     if (visibleItems.isEmpty) {
-      final message = hasSearchQuery
+      final message = hasActiveFilters
           ? l10n.noSearchResultsMessage
           : l10n.pinClipPrompt;
 
@@ -99,6 +101,7 @@ class ClipboardListContent extends StatelessWidget {
           ),
           child: ClipboardCard(
             item: item,
+            isUnlocked: !item.isLocked || unlockedClipIds.contains(item.id),
             relativeTime: formatRelativeTime(context, item.createdAt, now),
             onTap: (sourceRect) => onOpenItem(item, sourceRect),
             onLongPress: () => onShowItemActions(item),

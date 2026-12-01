@@ -30,35 +30,37 @@ import 'package:clips_tack/features/auth/domain/usecases/auth_logout_usecase.dar
 import 'package:clips_tack/features/auth/domain/usecases/auth_register_usecase.dart'
     as _i425;
 import 'package:clips_tack/features/clipboard/data/datasources/clipboard_local_data_source.dart'
-    as _i789;
+    as _i688;
 import 'package:clips_tack/features/clipboard/data/datasources/clipboard_system_data_source.dart'
-    as _i280;
+    as _i58;
 import 'package:clips_tack/features/clipboard/data/repositories/clipboard_repository_impl.dart'
-    as _i31;
+    as _i228;
 import 'package:clips_tack/features/clipboard/domain/repositories/clipboard_repository.dart'
-    as _i279;
+    as _i144;
 import 'package:clips_tack/features/clipboard/domain/usecases/add_clipboard_item.dart'
-    as _i201;
+    as _i556;
 import 'package:clips_tack/features/clipboard/domain/usecases/clipboard_usecases.dart'
-    as _i210;
+    as _i904;
 import 'package:clips_tack/features/clipboard/domain/usecases/delete_clipboard_item.dart'
-    as _i202;
+    as _i560;
 import 'package:clips_tack/features/clipboard/domain/usecases/load_clipboard_items.dart'
-    as _i203;
+    as _i303;
 import 'package:clips_tack/features/clipboard/domain/usecases/read_clipboard_text.dart'
-    as _i204;
+    as _i184;
 import 'package:clips_tack/features/clipboard/domain/usecases/save_clipboard_items.dart'
-    as _i205;
+    as _i23;
 import 'package:clips_tack/features/clipboard/domain/usecases/sort_clipboard_items.dart'
-    as _i206;
+    as _i616;
+import 'package:clips_tack/features/clipboard/domain/usecases/toggle_clipboard_lock.dart'
+    as _i441;
 import 'package:clips_tack/features/clipboard/domain/usecases/toggle_clipboard_pin.dart'
-    as _i207;
+    as _i362;
 import 'package:clips_tack/features/clipboard/domain/usecases/update_clipboard_item.dart'
-    as _i208;
+    as _i540;
 import 'package:clips_tack/features/clipboard/domain/usecases/write_clipboard_text.dart'
-    as _i209;
+    as _i756;
 import 'package:clips_tack/features/clipboard/presentation/bloc/clipboard_bloc.dart'
-    as _i647;
+    as _i934;
 import 'package:cloud_firestore/cloud_firestore.dart' as _i974;
 import 'package:firebase_auth/firebase_auth.dart' as _i59;
 import 'package:get_it/get_it.dart' as _i174;
@@ -75,26 +77,56 @@ extension GetItInjectableX on _i174.GetIt {
     final appModule = _$AppModule();
     gh.factory<_i444.AppSettingsCubit>(() => _i444.AppSettingsCubit());
     gh.lazySingleton<_i583.GoRouter>(() => appModule.router);
-    gh.lazySingleton<_i789.ClipboardLocalDataSource>(
-      () => _i789.ClipboardLocalDataSourceImpl(),
+    gh.lazySingleton<_i560.DeleteClipboardItem>(
+      () => const _i560.DeleteClipboardItem(),
     );
-    gh.lazySingleton<_i280.ClipboardSystemDataSource>(
-      () => _i280.ClipboardSystemDataSourceImpl(),
+    gh.lazySingleton<_i616.SortClipboardItems>(
+      () => _i616.SortClipboardItems(),
     );
-    gh.lazySingleton<_i206.SortClipboardItems>(
-      () => _i206.SortClipboardItems(),
+    gh.lazySingleton<_i688.ClipboardLocalDataSource>(
+      () => _i688.ClipboardLocalDataSourceImpl(),
+    );
+    gh.lazySingleton<_i58.ClipboardSystemDataSource>(
+      () => _i58.ClipboardSystemDataSourceImpl(),
     );
     gh.lazySingleton<_i424.UserDataSource>(
       () => _i424.UserDataSourceImpl(gh<_i974.FirebaseFirestore>()),
     );
-    gh.lazySingleton<_i279.ClipboardRepository>(
-      () => _i31.ClipboardRepositoryImpl(
-        gh<_i789.ClipboardLocalDataSource>(),
-        gh<_i280.ClipboardSystemDataSource>(),
+    gh.lazySingleton<_i144.ClipboardRepository>(
+      () => _i228.ClipboardRepositoryImpl(
+        gh<_i688.ClipboardLocalDataSource>(),
+        gh<_i58.ClipboardSystemDataSource>(),
       ),
     );
     gh.lazySingleton<_i779.AuthDataSource>(
       () => _i779.AuthDataSourceImpl(gh<_i59.FirebaseAuth>()),
+    );
+    gh.lazySingleton<_i303.LoadClipboardItems>(
+      () => _i303.LoadClipboardItems(
+        gh<_i144.ClipboardRepository>(),
+        gh<_i616.SortClipboardItems>(),
+      ),
+    );
+    gh.lazySingleton<_i184.ReadClipboardText>(
+      () => _i184.ReadClipboardText(gh<_i144.ClipboardRepository>()),
+    );
+    gh.lazySingleton<_i23.SaveClipboardItems>(
+      () => _i23.SaveClipboardItems(gh<_i144.ClipboardRepository>()),
+    );
+    gh.lazySingleton<_i756.WriteClipboardText>(
+      () => _i756.WriteClipboardText(gh<_i144.ClipboardRepository>()),
+    );
+    gh.lazySingleton<_i556.AddClipboardItem>(
+      () => _i556.AddClipboardItem(gh<_i616.SortClipboardItems>()),
+    );
+    gh.lazySingleton<_i441.ToggleClipboardLock>(
+      () => _i441.ToggleClipboardLock(gh<_i616.SortClipboardItems>()),
+    );
+    gh.lazySingleton<_i362.ToggleClipboardPin>(
+      () => _i362.ToggleClipboardPin(gh<_i616.SortClipboardItems>()),
+    );
+    gh.lazySingleton<_i540.UpdateClipboardItem>(
+      () => _i540.UpdateClipboardItem(gh<_i616.SortClipboardItems>()),
     );
     gh.lazySingleton<_i791.AuthRepository>(
       () => _i429.AuthRepositoryImpl(
@@ -117,47 +149,21 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i425.AuthRegisterUseCase>(
       () => _i425.AuthRegisterUseCase(gh<_i791.AuthRepository>()),
     );
-    gh.lazySingleton<_i203.LoadClipboardItems>(
-      () => _i203.LoadClipboardItems(
-        gh<_i279.ClipboardRepository>(),
-        gh<_i206.SortClipboardItems>(),
+    gh.lazySingleton<_i904.ClipboardUseCases>(
+      () => _i904.ClipboardUseCases(
+        gh<_i303.LoadClipboardItems>(),
+        gh<_i23.SaveClipboardItems>(),
+        gh<_i184.ReadClipboardText>(),
+        gh<_i756.WriteClipboardText>(),
+        gh<_i556.AddClipboardItem>(),
+        gh<_i540.UpdateClipboardItem>(),
+        gh<_i362.ToggleClipboardPin>(),
+        gh<_i441.ToggleClipboardLock>(),
+        gh<_i560.DeleteClipboardItem>(),
       ),
     );
-    gh.lazySingleton<_i205.SaveClipboardItems>(
-      () => _i205.SaveClipboardItems(gh<_i279.ClipboardRepository>()),
-    );
-    gh.lazySingleton<_i204.ReadClipboardText>(
-      () => _i204.ReadClipboardText(gh<_i279.ClipboardRepository>()),
-    );
-    gh.lazySingleton<_i209.WriteClipboardText>(
-      () => _i209.WriteClipboardText(gh<_i279.ClipboardRepository>()),
-    );
-    gh.lazySingleton<_i201.AddClipboardItem>(
-      () => _i201.AddClipboardItem(gh<_i206.SortClipboardItems>()),
-    );
-    gh.lazySingleton<_i208.UpdateClipboardItem>(
-      () => _i208.UpdateClipboardItem(gh<_i206.SortClipboardItems>()),
-    );
-    gh.lazySingleton<_i207.ToggleClipboardPin>(
-      () => _i207.ToggleClipboardPin(gh<_i206.SortClipboardItems>()),
-    );
-    gh.lazySingleton<_i202.DeleteClipboardItem>(
-      () => _i202.DeleteClipboardItem(),
-    );
-    gh.lazySingleton<_i210.ClipboardUseCases>(
-      () => _i210.ClipboardUseCases(
-        gh<_i203.LoadClipboardItems>(),
-        gh<_i205.SaveClipboardItems>(),
-        gh<_i204.ReadClipboardText>(),
-        gh<_i209.WriteClipboardText>(),
-        gh<_i201.AddClipboardItem>(),
-        gh<_i208.UpdateClipboardItem>(),
-        gh<_i207.ToggleClipboardPin>(),
-        gh<_i202.DeleteClipboardItem>(),
-      ),
-    );
-    gh.factory<_i647.ClipboardBloc>(
-      () => _i647.ClipboardBloc.create(gh<_i210.ClipboardUseCases>()),
+    gh.factory<_i934.ClipboardBloc>(
+      () => _i934.ClipboardBloc.create(gh<_i904.ClipboardUseCases>()),
     );
     return this;
   }

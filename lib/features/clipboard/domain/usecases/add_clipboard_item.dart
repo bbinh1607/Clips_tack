@@ -1,3 +1,4 @@
+import 'package:clips_tack/features/clipboard/domain/entities/clip_metadata.dart';
 import 'package:clips_tack/features/clipboard/domain/entities/clipboard_item.dart';
 import 'package:clips_tack/features/clipboard/domain/usecases/clipboard_mutation_result.dart';
 import 'package:clips_tack/features/clipboard/domain/usecases/sort_clipboard_items.dart';
@@ -12,6 +13,8 @@ class AddClipboardItem {
   ClipboardMutationResult call({
     required String content,
     required List<ClipboardItem> currentItems,
+    String? folder,
+    List<String> tags = const <String>[],
   }) {
     final normalized = _normalize(content);
     if (normalized == null || _containsDuplicate(currentItems, normalized)) {
@@ -24,6 +27,8 @@ class AddClipboardItem {
         id: '${now.microsecondsSinceEpoch}-${normalized.hashCode}',
         content: normalized,
         createdAt: now,
+        folder: ClipMetadata.normalizeFolder(folder),
+        tags: ClipMetadata.normalizeTags(tags),
       ),
       ...currentItems,
     ]);

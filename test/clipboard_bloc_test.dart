@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clips_tack/features/clipboard/domain/entities/clipboard_item.dart';
 import 'package:clips_tack/features/clipboard/domain/repositories/clipboard_repository.dart';
 import 'package:clips_tack/features/clipboard/domain/usecases/add_clipboard_item.dart';
@@ -6,6 +8,7 @@ import 'package:clips_tack/features/clipboard/domain/usecases/delete_clipboard_i
 import 'package:clips_tack/features/clipboard/domain/usecases/load_clipboard_items.dart';
 import 'package:clips_tack/features/clipboard/domain/usecases/read_clipboard_text.dart';
 import 'package:clips_tack/features/clipboard/domain/usecases/save_clipboard_items.dart';
+import 'package:clips_tack/features/clipboard/domain/usecases/toggle_clipboard_lock.dart';
 import 'package:clips_tack/features/clipboard/domain/usecases/sort_clipboard_items.dart';
 import 'package:clips_tack/features/clipboard/domain/usecases/toggle_clipboard_pin.dart';
 import 'package:clips_tack/features/clipboard/domain/usecases/update_clipboard_item.dart';
@@ -14,7 +17,78 @@ import 'package:clips_tack/features/clipboard/presentation/bloc/clipboard_bloc.d
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('pins clips to the top and rejects duplicates', () async {
+  test('loads existing history before persisting queued saves', () async {
+    final history = Completer<List<ClipboardItem>>();
+    final repository = _FakeClipboardRepository()..pendingLoad = history.future;
+    final bloc = ClipboardBloc(
+      useCases: _buildUseCases(repository),
+      enableClipboardTracking: false,
+    );
+    addTearDown(bloc.close);
+
+    final first = bloc.addClip('First new clip');
+    final second = bloc.addClip('Second new clip');
+    history.complete([
+      ClipboardItem(
+        id: 'existing',
+        content: 'Existing clip',
+        createdAt: DateTime(2024),
+      ),
+    ]);
+
+    expect(await Future.wait([first, second]), [true, true]);
+    expect(repository.savedItems.map((item) => item.content), [
+      'Second new clip',
+      'First new clip',
+      'Existing clip',
+    ]);
+  });
+
+  test('a failed write leaves the clipboard text eligible for retry', () async {
+    final repository = _FakeClipboardRepository()
+      ..clipboardText = 'Current clipboard'
+      ..rejectWrites = true;
+    final bloc = ClipboardBloc(
+      useCases: _buildUseCases(repository),
+      enableClipboardTracking: false,
+    );
+    addTearDown(bloc.close);
+
+    await expectLater(bloc.saveCurrentClipboard(), throwsStateError);
+    expect(bloc.state.items, isEmpty);
+    repository.rejectWrites = false;
+    expect(await bloc.saveCurrentClipboard(), isTrue);
+    expect(await bloc.saveCurrentClipboard(), isFalse);
+    expect(repository.savedItems.single.content, 'Current clipboard');
+    repository.clipboardText = ' ';
+    expect(await bloc.saveCurrentClipboard(), isNull);
+  });
+
+  test(
+    'only reads automatically in the foreground and reads on return',
+    () async {
+      final repository = _FakeClipboardRepository()..clipboardText = 'First';
+      final bloc = ClipboardBloc(
+        useCases: _buildUseCases(repository),
+        pollInterval: const Duration(hours: 1),
+      );
+      addTearDown(bloc.close);
+
+      bloc.setForeground(true);
+      await pumpEventQueue();
+      expect(repository.savedItems.single.content, 'First');
+      bloc.setForeground(false);
+      repository.clipboardText = 'Copied in another app';
+      await pumpEventQueue();
+      expect(repository.savedItems.single.content, 'First');
+      bloc.setForeground(true);
+      await pumpEventQueue();
+      expect(repository.savedItems.first.content, 'Copied in another app');
+      expect(repository.savedItems, hasLength(2));
+    },
+  );
+
+  test('marks pinned clips without moving them above newer history', () async {
     final bloc = ClipboardBloc(
       useCases: _buildUseCases(_FakeClipboardRepository()),
       enableClipboardTracking: false,
@@ -32,8 +106,13 @@ void main() {
     bloc.togglePin(phoneId);
     await pumpEventQueue();
 
-    expect(bloc.state.items.first.content, 'Call +1 202 555 0199');
-    expect(bloc.state.items.first.isPinned, isTrue);
+    expect(bloc.state.items.first.content, 'https://openai.com');
+    expect(
+      bloc.state.items
+          .firstWhere((item) => item.content.contains('+1 202 555 0199'))
+          .isPinned,
+      isTrue,
+    );
   });
 
   test('editing rejects duplicate content from another clip', () async {
@@ -68,20 +147,30 @@ ClipboardUseCases _buildUseCases(ClipboardRepository repository) {
     AddClipboardItem(sortItems),
     UpdateClipboardItem(sortItems),
     ToggleClipboardPin(sortItems),
+    ToggleClipboardLock(sortItems),
     const DeleteClipboardItem(),
   );
 }
 
 class _FakeClipboardRepository implements ClipboardRepository {
+  Future<List<ClipboardItem>>? pendingLoad;
+  List<ClipboardItem> savedItems = [];
+  String? clipboardText;
+  bool rejectWrites = false;
+
   @override
-  Future<String?> readClipboardText() async => null;
+  Future<String?> readClipboardText() async => clipboardText;
 
   @override
   Future<void> writeClipboardText(String text) async {}
 
   @override
-  Future<List<ClipboardItem>> loadItems() async => <ClipboardItem>[];
+  Future<List<ClipboardItem>> loadItems() async =>
+      pendingLoad ?? Future.value(savedItems);
 
   @override
-  Future<void> saveItems(List<ClipboardItem> items) async {}
+  Future<void> saveItems(List<ClipboardItem> items) async {
+    if (rejectWrites) throw StateError('Write rejected');
+    savedItems = List.of(items);
+  }
 }

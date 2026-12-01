@@ -27,6 +27,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get starredTab => 'Starred';
 
   @override
+  String get folderTab => 'Folders';
+
+  @override
+  String get foldersTitle => 'Folders';
+
+  @override
+  String get emptyFoldersMessage =>
+      'No folders yet. Add a folder when creating or editing a clip.';
+
+  @override
+  String get emptyFolderClipsMessage => 'No clips in this folder.';
+
+  @override
+  String folderClipCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clips',
+      one: '1 clip',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get drawerDescription =>
       'Your copied snippets stay organized and ready to reuse.';
 
@@ -79,10 +103,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unpinAction => 'Unpin';
 
   @override
+  String get lockClipAction => 'Lock clip';
+
+  @override
+  String get unlockClipAction => 'Unlock clip';
+
+  @override
   String get pinnedMessage => 'Pinned';
 
   @override
   String get unpinnedMessage => 'Unpinned';
+
+  @override
+  String get clipLockedMessage => 'Clip locked';
+
+  @override
+  String get clipUnlockedMessage => 'Clip unlocked';
+
+  @override
+  String get clipLockRequiresAppLockMessage =>
+      'Turn on app lock first to lock clips.';
 
   @override
   String get editAction => 'Edit';
@@ -98,6 +138,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get savedMessage => 'Saved';
+
+  @override
+  String get clipSaveFailedMessage => 'Couldn\'t save the clip. Try again.';
+
+  @override
+  String get saveCurrentClipboardTooltip => 'Save current clipboard';
+
+  @override
+  String get emptySystemClipboardMessage =>
+      'There is no text on the clipboard.';
 
   @override
   String get updatedMessage => 'Updated';
@@ -119,7 +169,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editorCreateDescription =>
-      'Save the current clipboard text or write a new snippet.';
+      'Write a new snippet and organize it with a folder or tags.';
 
   @override
   String get editorEditDescription =>
@@ -127,6 +177,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editorHint => 'Paste or type text here';
+
+  @override
+  String get editorOrganizationTitle => 'Organization';
+
+  @override
+  String get clipFolderLabel => 'Folder';
+
+  @override
+  String get clipTagsLabel => 'Tags';
+
+  @override
+  String get editorFolderHint => 'e.g. Work';
+
+  @override
+  String get editorSelectFolderHint => 'Choose folder';
+
+  @override
+  String get createFolderAction => 'Create new';
+
+  @override
+  String get chooseExistingFolderAction => 'Choose existing';
+
+  @override
+  String get editorTagsHint => 'Separate tags with commas';
+
+  @override
+  String get allClipsFilter => 'All clips';
+
+  @override
+  String get folderFilterTooltip => 'Filter by folder';
+
+  @override
+  String get tagFilterTooltip => 'Filter by tag';
 
   @override
   String get settingsIntro =>
@@ -149,6 +232,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageVietnamese => 'Vietnamese';
+
+  @override
+  String get securitySectionTitle => 'Security';
+
+  @override
+  String get appLockSettingTitle => 'App lock';
+
+  @override
+  String get appLockSettingSubtitle => 'Require a PIN when opening ClipStack.';
+
+  @override
+  String get biometricLockTitle => 'Fingerprint / Face unlock';
+
+  @override
+  String get biometricLockSubtitle => 'Use biometrics to unlock faster.';
+
+  @override
+  String get biometricUnavailableSubtitle =>
+      'No enrolled biometric method is available on this device.';
+
+  @override
+  String get changePinAction => 'Change PIN';
+
+  @override
+  String get changePinSubtitle => 'Update your ClipStack lock PIN.';
+
+  @override
+  String get createAppLockPinTitle => 'Create app PIN';
+
+  @override
+  String get disableAppLockTitle => 'Turn off app lock';
+
+  @override
+  String get appLockPinLabel => 'PIN';
+
+  @override
+  String get appLockConfirmPinLabel => 'Confirm PIN';
+
+  @override
+  String get currentPinLabel => 'Current PIN';
+
+  @override
+  String get newPinLabel => 'New PIN';
+
+  @override
+  String get createPinAction => 'Create PIN';
+
+  @override
+  String get appLockTitle => 'ClipStack is locked';
+
+  @override
+  String get appLockSubtitle => 'Enter your PIN or use biometrics to continue.';
+
+  @override
+  String get appLockUnlockAction => 'Unlock';
+
+  @override
+  String get appLockBiometricAction => 'Use biometrics';
+
+  @override
+  String get appLockBiometricReason => 'Unlock ClipStack';
+
+  @override
+  String get clipUnlockBiometricReason => 'Unlock locked clip';
+
+  @override
+  String get appLockWrongPinMessage => 'Wrong PIN';
+
+  @override
+  String get appLockInvalidPinMessage => 'PIN must be 4-8 digits';
+
+  @override
+  String get appLockPinMismatchMessage => 'PINs do not match';
+
+  @override
+  String get appLockGenericError => 'Could not update app lock';
+
+  @override
+  String get appLockBiometricFailed => 'Biometric unlock was not completed';
+
+  @override
+  String get appLockEnabledMessage => 'App lock is on';
+
+  @override
+  String get appLockDisabledMessage => 'App lock is off';
+
+  @override
+  String get biometricEnabledMessage => 'Biometric unlock is on';
+
+  @override
+  String get biometricDisabledMessage => 'Biometric unlock is off';
+
+  @override
+  String get pinChangedMessage => 'PIN updated';
 
   @override
   String get overlaySectionTitle => 'Floating access';
@@ -184,7 +361,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoTrackingTitle => 'Auto tracking';
 
   @override
-  String get autoTrackingSubtitle => 'On while the app is open';
+  String get autoTrackingSubtitle =>
+      'Automatically saves clipboard text while ClipStack is in the foreground. When you return, ClipStack can save the text currently on your clipboard.';
+
+  @override
+  String get shareToClipStackTitle => 'Save from another app';
+
+  @override
+  String get shareToClipStackSubtitle =>
+      'Select text or a link, tap Share, then choose ClipStack to save it to History.';
 
   @override
   String get savedSnippetsTitle => 'Saved snippets';
@@ -208,7 +393,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get emptyClipboardDescription =>
-      'Items you copy will appear here as curated snippets.';
+      'Return to ClipStack after copying text, or tap Save current clipboard.';
 
   @override
   String get pinClipPrompt => 'Pin a clip to keep it close.';
@@ -225,6 +410,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinnedChip => 'Pinned';
+
+  @override
+  String get lockedClipChip => 'Locked';
+
+  @override
+  String get lockedClipTitle => 'Locked clip';
+
+  @override
+  String get lockedClipHiddenMessage =>
+      'Content is hidden until you unlock this clip.';
+
+  @override
+  String get clipUnlockFailedMessage => 'Could not unlock this clip';
 
   @override
   String get justNow => 'Just now';

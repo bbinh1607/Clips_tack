@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ClipboardState {
 
- List<ClipboardItem> get items; String get searchQuery;
+ List<ClipboardItem> get items; String get searchQuery; String get selectedFolder; String get selectedTag; Set<String> get unlockedClipIds;
 /// Create a copy of ClipboardState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $ClipboardStateCopyWith<ClipboardState> get copyWith => _$ClipboardStateCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClipboardState&&const DeepCollectionEquality().equals(other.items, items)&&(identical(other.searchQuery, searchQuery) || other.searchQuery == searchQuery));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClipboardState&&const DeepCollectionEquality().equals(other.items, items)&&(identical(other.searchQuery, searchQuery) || other.searchQuery == searchQuery)&&(identical(other.selectedFolder, selectedFolder) || other.selectedFolder == selectedFolder)&&(identical(other.selectedTag, selectedTag) || other.selectedTag == selectedTag)&&const DeepCollectionEquality().equals(other.unlockedClipIds, unlockedClipIds));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(items),searchQuery);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(items),searchQuery,selectedFolder,selectedTag,const DeepCollectionEquality().hash(unlockedClipIds));
 
 @override
 String toString() {
-  return 'ClipboardState(items: $items, searchQuery: $searchQuery)';
+  return 'ClipboardState(items: $items, searchQuery: $searchQuery, selectedFolder: $selectedFolder, selectedTag: $selectedTag, unlockedClipIds: $unlockedClipIds)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $ClipboardStateCopyWith<$Res>  {
   factory $ClipboardStateCopyWith(ClipboardState value, $Res Function(ClipboardState) _then) = _$ClipboardStateCopyWithImpl;
 @useResult
 $Res call({
- List<ClipboardItem> items, String searchQuery
+ List<ClipboardItem> items, String searchQuery, String selectedFolder, String selectedTag, Set<String> unlockedClipIds
 });
 
 
@@ -62,11 +62,14 @@ class _$ClipboardStateCopyWithImpl<$Res>
 
 /// Create a copy of ClipboardState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? items = null,Object? searchQuery = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? items = null,Object? searchQuery = null,Object? selectedFolder = null,Object? selectedTag = null,Object? unlockedClipIds = null,}) {
   return _then(_self.copyWith(
 items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
 as List<ClipboardItem>,searchQuery: null == searchQuery ? _self.searchQuery : searchQuery // ignore: cast_nullable_to_non_nullable
-as String,
+as String,selectedFolder: null == selectedFolder ? _self.selectedFolder : selectedFolder // ignore: cast_nullable_to_non_nullable
+as String,selectedTag: null == selectedTag ? _self.selectedTag : selectedTag // ignore: cast_nullable_to_non_nullable
+as String,unlockedClipIds: null == unlockedClipIds ? _self.unlockedClipIds : unlockedClipIds // ignore: cast_nullable_to_non_nullable
+as Set<String>,
   ));
 }
 
@@ -151,10 +154,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<ClipboardItem> items,  String searchQuery)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<ClipboardItem> items,  String searchQuery,  String selectedFolder,  String selectedTag,  Set<String> unlockedClipIds)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ClipboardState() when $default != null:
-return $default(_that.items,_that.searchQuery);case _:
+return $default(_that.items,_that.searchQuery,_that.selectedFolder,_that.selectedTag,_that.unlockedClipIds);case _:
   return orElse();
 
 }
@@ -172,10 +175,10 @@ return $default(_that.items,_that.searchQuery);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<ClipboardItem> items,  String searchQuery)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<ClipboardItem> items,  String searchQuery,  String selectedFolder,  String selectedTag,  Set<String> unlockedClipIds)  $default,) {final _that = this;
 switch (_that) {
 case _ClipboardState():
-return $default(_that.items,_that.searchQuery);case _:
+return $default(_that.items,_that.searchQuery,_that.selectedFolder,_that.selectedTag,_that.unlockedClipIds);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -192,10 +195,10 @@ return $default(_that.items,_that.searchQuery);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<ClipboardItem> items,  String searchQuery)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<ClipboardItem> items,  String searchQuery,  String selectedFolder,  String selectedTag,  Set<String> unlockedClipIds)?  $default,) {final _that = this;
 switch (_that) {
 case _ClipboardState() when $default != null:
-return $default(_that.items,_that.searchQuery);case _:
+return $default(_that.items,_that.searchQuery,_that.selectedFolder,_that.selectedTag,_that.unlockedClipIds);case _:
   return null;
 
 }
@@ -207,7 +210,7 @@ return $default(_that.items,_that.searchQuery);case _:
 
 
 class _ClipboardState extends ClipboardState {
-  const _ClipboardState({final  List<ClipboardItem> items = const <ClipboardItem>[], this.searchQuery = ''}): _items = items,super._();
+  const _ClipboardState({final  List<ClipboardItem> items = const <ClipboardItem>[], this.searchQuery = '', this.selectedFolder = '', this.selectedTag = '', final  Set<String> unlockedClipIds = const <String>{}}): _items = items,_unlockedClipIds = unlockedClipIds,super._();
   
 
  final  List<ClipboardItem> _items;
@@ -218,6 +221,15 @@ class _ClipboardState extends ClipboardState {
 }
 
 @override@JsonKey() final  String searchQuery;
+@override@JsonKey() final  String selectedFolder;
+@override@JsonKey() final  String selectedTag;
+ final  Set<String> _unlockedClipIds;
+@override@JsonKey() Set<String> get unlockedClipIds {
+  if (_unlockedClipIds is EqualUnmodifiableSetView) return _unlockedClipIds;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_unlockedClipIds);
+}
+
 
 /// Create a copy of ClipboardState
 /// with the given fields replaced by the non-null parameter values.
@@ -229,16 +241,16 @@ _$ClipboardStateCopyWith<_ClipboardState> get copyWith => __$ClipboardStateCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClipboardState&&const DeepCollectionEquality().equals(other._items, _items)&&(identical(other.searchQuery, searchQuery) || other.searchQuery == searchQuery));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClipboardState&&const DeepCollectionEquality().equals(other._items, _items)&&(identical(other.searchQuery, searchQuery) || other.searchQuery == searchQuery)&&(identical(other.selectedFolder, selectedFolder) || other.selectedFolder == selectedFolder)&&(identical(other.selectedTag, selectedTag) || other.selectedTag == selectedTag)&&const DeepCollectionEquality().equals(other._unlockedClipIds, _unlockedClipIds));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_items),searchQuery);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_items),searchQuery,selectedFolder,selectedTag,const DeepCollectionEquality().hash(_unlockedClipIds));
 
 @override
 String toString() {
-  return 'ClipboardState(items: $items, searchQuery: $searchQuery)';
+  return 'ClipboardState(items: $items, searchQuery: $searchQuery, selectedFolder: $selectedFolder, selectedTag: $selectedTag, unlockedClipIds: $unlockedClipIds)';
 }
 
 
@@ -249,7 +261,7 @@ abstract mixin class _$ClipboardStateCopyWith<$Res> implements $ClipboardStateCo
   factory _$ClipboardStateCopyWith(_ClipboardState value, $Res Function(_ClipboardState) _then) = __$ClipboardStateCopyWithImpl;
 @override @useResult
 $Res call({
- List<ClipboardItem> items, String searchQuery
+ List<ClipboardItem> items, String searchQuery, String selectedFolder, String selectedTag, Set<String> unlockedClipIds
 });
 
 
@@ -266,11 +278,14 @@ class __$ClipboardStateCopyWithImpl<$Res>
 
 /// Create a copy of ClipboardState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? items = null,Object? searchQuery = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? items = null,Object? searchQuery = null,Object? selectedFolder = null,Object? selectedTag = null,Object? unlockedClipIds = null,}) {
   return _then(_ClipboardState(
 items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
 as List<ClipboardItem>,searchQuery: null == searchQuery ? _self.searchQuery : searchQuery // ignore: cast_nullable_to_non_nullable
-as String,
+as String,selectedFolder: null == selectedFolder ? _self.selectedFolder : selectedFolder // ignore: cast_nullable_to_non_nullable
+as String,selectedTag: null == selectedTag ? _self.selectedTag : selectedTag // ignore: cast_nullable_to_non_nullable
+as String,unlockedClipIds: null == unlockedClipIds ? _self._unlockedClipIds : unlockedClipIds // ignore: cast_nullable_to_non_nullable
+as Set<String>,
   ));
 }
 

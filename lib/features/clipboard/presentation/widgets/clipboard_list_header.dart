@@ -9,6 +9,7 @@ Future<void> showClipboardSearch({
   required BuildContext context,
   required SearchController searchController,
   required List<ClipboardItem> source,
+  required Set<String> unlockedClipIds,
   required DateTime now,
   required List<String> searchHistory,
   required ValueChanged<String> onSubmitSearch,
@@ -25,6 +26,7 @@ Future<void> showClipboardSearch({
         return _ClipboardSearchScreen(
           searchController: searchController,
           source: source,
+          unlockedClipIds: unlockedClipIds,
           now: now,
           searchHistory: searchHistory,
           onSubmitSearch: onSubmitSearch,
@@ -158,6 +160,7 @@ class _ClipboardSearchScreen extends StatefulWidget {
   const _ClipboardSearchScreen({
     required this.searchController,
     required this.source,
+    required this.unlockedClipIds,
     required this.now,
     required this.searchHistory,
     required this.onSubmitSearch,
@@ -167,6 +170,7 @@ class _ClipboardSearchScreen extends StatefulWidget {
 
   final SearchController searchController;
   final List<ClipboardItem> source;
+  final Set<String> unlockedClipIds;
   final DateTime now;
   final List<String> searchHistory;
   final ValueChanged<String> onSubmitSearch;
@@ -319,6 +323,7 @@ class _ClipboardSearchScreenState extends State<_ClipboardSearchScreen> {
               child: _SearchBody(
                 query: query,
                 source: widget.source,
+                unlockedClipIds: widget.unlockedClipIds,
                 now: widget.now,
                 searchHistory: _searchHistory,
                 onSelectHistory: _selectHistory,
@@ -337,6 +342,7 @@ class _SearchBody extends StatelessWidget {
   const _SearchBody({
     required this.query,
     required this.source,
+    required this.unlockedClipIds,
     required this.now,
     required this.searchHistory,
     required this.onSelectHistory,
@@ -346,6 +352,7 @@ class _SearchBody extends StatelessWidget {
 
   final String query;
   final List<ClipboardItem> source;
+  final Set<String> unlockedClipIds;
   final DateTime now;
   final List<String> searchHistory;
   final ValueChanged<String> onSelectHistory;
@@ -378,7 +385,11 @@ class _SearchBody extends StatelessWidget {
     }
 
     final results = source
-        .where((item) => item.matchesQuery(query))
+        .where(
+          (item) =>
+              (!item.isLocked || unlockedClipIds.contains(item.id)) &&
+              item.matchesQuery(query),
+        )
         .toList(growable: false);
 
     if (results.isEmpty) {
@@ -396,6 +407,7 @@ class _SearchBody extends StatelessWidget {
         for (final item in results)
           _SearchResultTile(
             item: item,
+            isUnlocked: !item.isLocked || unlockedClipIds.contains(item.id),
             relativeTime: formatRelativeTime(context, item.createdAt, now),
             onTap: () => onOpenItem(item),
           ),
@@ -478,11 +490,13 @@ class _SearchHistoryTile extends StatelessWidget {
 class _SearchResultTile extends StatelessWidget {
   const _SearchResultTile({
     required this.item,
+    required this.isUnlocked,
     required this.relativeTime,
     required this.onTap,
   });
 
   final ClipboardItem item;
+  final bool isUnlocked;
   final String relativeTime;
   final VoidCallback onTap;
 
@@ -493,17 +507,27 @@ class _SearchResultTile extends StatelessWidget {
       context.colors.surface,
       AppOpacity.strongOutline,
     )!;
+    final isProtected = item.isLocked && !isUnlocked;
     final contentStyle = context.text.bodyMedium?.copyWith(
       height: AppTypography.contentLineHeight,
-      color: item.kind == ClipKind.link
+      color: isProtected
+          ? Color.lerp(
+              context.colors.onSurface,
+              context.colors.surface,
+              AppOpacity.mutedText,
+            )
+          : item.kind == ClipKind.link
           ? context.colors.primary
           : context.colors.onSurface,
       fontWeight: FontWeight.w500,
-      decoration: item.kind == ClipKind.link
+      decoration: !isProtected && item.kind == ClipKind.link
           ? TextDecoration.underline
           : TextDecoration.none,
       decorationColor: context.colors.primary,
     );
+    final preview = isProtected
+        ? context.l10n.lockedClipHiddenMessage
+        : item.preview;
 
     return Material(
       color: Colors.transparent,
@@ -533,8 +557,10 @@ class _SearchResultTile extends StatelessWidget {
                     borderRadius: AppRadius.medium,
                   ),
                   child: Icon(
-                    _iconFor(item.kind),
-                    color: context.colors.primary,
+                    isProtected ? Icons.lock_rounded : _iconFor(item.kind),
+                    color: isProtected
+                        ? context.colors.secondary
+                        : context.colors.primary,
                     size: AppSize.iconMedium,
                   ),
                 ),
@@ -555,7 +581,7 @@ class _SearchResultTile extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpace.sm),
                       Text(
-                        item.preview,
+                        preview,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: contentStyle,
@@ -569,6 +595,14 @@ class _SearchResultTile extends StatelessWidget {
                     Icons.push_pin_rounded,
                     size: AppSize.iconMedium,
                     color: context.colors.primary,
+                  ),
+                ],
+                if (item.isLocked) ...[
+                  const SizedBox(width: AppSpace.md),
+                  Icon(
+                    Icons.lock_rounded,
+                    size: AppSize.iconMedium,
+                    color: context.colors.secondary,
                   ),
                 ],
               ],

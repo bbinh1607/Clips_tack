@@ -23,19 +23,14 @@ class ClipboardLocalDataSourceImpl implements ClipboardLocalDataSource {
       return <ClipboardItemModel>[];
     }
 
-    try {
-      final decoded = jsonDecode(jsonString);
-      if (decoded is! List) {
-        return <ClipboardItemModel>[];
-      }
-
-      return decoded
-          .whereType<Map<String, dynamic>>()
-          .map(ClipboardItemModel.fromJson)
-          .toList(growable: false);
-    } catch (_) {
-      return <ClipboardItemModel>[];
+    final decoded = jsonDecode(jsonString);
+    if (decoded is! List) {
+      throw const FormatException('Clipboard history must be a list');
     }
+    return decoded
+        .cast<Map<String, dynamic>>()
+        .map(ClipboardItemModel.fromJson)
+        .toList(growable: false);
   }
 
   @override
@@ -43,7 +38,9 @@ class ClipboardLocalDataSourceImpl implements ClipboardLocalDataSource {
     final prefs = await SharedPreferences.getInstance();
     final jsonString = jsonEncode(items.map((item) => item.toJson()).toList());
 
-    await prefs.setString(_key, jsonString);
+    if (!await prefs.setString(_key, jsonString)) {
+      throw StateError('Could not write clipboard history');
+    }
     try {
       await MobileShortcutChannel.updateWidgets();
     } catch (_) {}

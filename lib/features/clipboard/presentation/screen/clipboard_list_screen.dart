@@ -5,6 +5,7 @@ import 'package:clips_tack/core/constants/app_constants.dart';
 import 'package:clips_tack/core/extensions/context_ext.dart';
 import 'package:clips_tack/core/platform/mobile_shortcut_channel.dart';
 import 'package:clips_tack/core/widgets/app_text.dart';
+import 'package:clips_tack/features/app_lock/presentation/cubit/app_lock_cubit.dart';
 import 'package:clips_tack/features/clipboard/domain/entities/clipboard_item.dart';
 import 'package:clips_tack/features/clipboard/presentation/bloc/clipboard_bloc.dart';
 import 'package:clips_tack/features/clipboard/presentation/models/clip_detail_payload.dart';
@@ -12,6 +13,7 @@ import 'package:clips_tack/features/clipboard/presentation/models/clip_editor_pa
 import 'package:clips_tack/features/clipboard/presentation/widgets/clipboard_action_sheet.dart';
 import 'package:clips_tack/features/clipboard/presentation/widgets/clipboard_list_content.dart';
 import 'package:clips_tack/features/clipboard/presentation/widgets/clipboard_list_header.dart';
+import 'package:clips_tack/features/clipboard/presentation/widgets/clip_unlock_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
@@ -80,7 +82,7 @@ class _ClipboardListScreenState extends State<ClipboardListScreen> {
 
   Future<void> _openSearchView() {
     final state = context.read<ClipboardBloc>().state;
-    final source = _pinnedOnly ? state.pinnedItems : state.items;
+    final source = state.scopedItems(pinnedOnly: _pinnedOnly);
     _searchController.selection = TextSelection(
       baseOffset: 0,
       extentOffset: _searchController.text.length,
@@ -90,6 +92,7 @@ class _ClipboardListScreenState extends State<ClipboardListScreen> {
       context: context,
       searchController: _searchController,
       source: source,
+      unlockedClipIds: state.unlockedClipIds,
       now: _now,
       searchHistory: _searchHistory,
       onSubmitSearch: _recordSearch,
@@ -162,7 +165,11 @@ class _ClipboardListScreenState extends State<ClipboardListScreen> {
   }
 
   Future<void> _copyItem(ClipboardItem item) async {
-    await context.read<ClipboardBloc>().copyClip(item);
+    if (!await _ensureClipAccess(item)) {
+      return;
+    }
+
+    await context.read<ClipboardBloc>().copyClip(_currentItem(item));
     if (!mounted) {
       return;
     }
@@ -177,13 +184,39 @@ class _ClipboardListScreenState extends State<ClipboardListScreen> {
     );
   }
 
+  Future<void> _toggleLock(ClipboardItem item) async {
+    final bloc = context.read<ClipboardBloc>();
+    final currentItem = _currentItem(item);
+
+    if (!currentItem.isLocked && !context.read<AppLockCubit>().state.isEnabled) {
+      _showSnackBar(context.l10n.clipLockRequiresAppLockMessage);
+      return;
+    }
+
+    if (currentItem.isLocked && !await _ensureClipAccess(currentItem)) {
+      return;
+    }
+
+    bloc.toggleLock(currentItem.id);
+    _showSnackBar(
+      currentItem.isLocked
+          ? context.l10n.clipUnlockedMessage
+          : context.l10n.clipLockedMessage,
+    );
+  }
+
   Future<void> _openItem(ClipboardItem item, Rect? sourceRect) async {
     context.hideKeyboard();
 
+    if (!await _ensureClipAccess(item)) {
+      return;
+    }
+
+    final currentItem = _currentItem(item);
     final message = await context.pushNamed<String>(
       AppRoutes.clipDetail,
       extra: ClipDetailPayload(
-        item: item,
+        item: currentItem,
         sourceRect: sourceRect,
         items: context.read<ClipboardBloc>().state.visibleItems(
           pinnedOnly: _pinnedOnly,
@@ -212,15 +245,24 @@ class _ClipboardListScreenState extends State<ClipboardListScreen> {
         await _copyItem(item);
       case ClipboardItemAction.pin:
         _togglePin(item);
+      case ClipboardItemAction.lock:
+        await _toggleLock(item);
       case ClipboardItemAction.delete:
         bloc.deleteClip(item.id);
         _showSnackBar(context.l10n.deletedMessage);
       case ClipboardItemAction.edit:
+        if (!await _ensureClipAccess(item)) {
+          return;
+        }
+
+        final currentItem = _currentItem(item);
         final message = await context.pushNamed<String>(
           AppRoutes.editor,
           extra: ClipEditorPayload(
-            clipId: item.id,
-            initialContent: item.content,
+            clipId: currentItem.id,
+            initialContent: currentItem.content,
+            initialFolder: currentItem.normalizedFolder,
+            initialTags: currentItem.normalizedTags,
           ),
         );
 
@@ -230,6 +272,35 @@ class _ClipboardListScreenState extends State<ClipboardListScreen> {
 
         _showSnackBar(message);
     }
+  }
+
+  ClipboardItem _currentItem(ClipboardItem item) {
+    return context.read<ClipboardBloc>().state.items.firstWhere(
+      (currentItem) => currentItem.id == item.id,
+      orElse: () => item,
+    );
+  }
+
+  Future<bool> _ensureClipAccess(ClipboardItem item) async {
+    final bloc = context.read<ClipboardBloc>();
+    final currentItem = _currentItem(item);
+
+    if (bloc.state.isClipUnlocked(currentItem)) {
+      return true;
+    }
+
+    if (!context.read<AppLockCubit>().state.isEnabled) {
+      _showSnackBar(context.l10n.clipLockRequiresAppLockMessage);
+      return false;
+    }
+
+    final didUnlock = await showClipUnlockDialog(context: context);
+    if (!mounted || !didUnlock) {
+      return false;
+    }
+
+    bloc.unlockClipForSession(currentItem.id);
+    return true;
   }
 
   void _showSnackBar(String message) {
@@ -295,7 +366,8 @@ class _ClipboardListScreenState extends State<ClipboardListScreen> {
                         allItemsEmpty: state.items.isEmpty,
                         source: source,
                         visibleItems: visibleItems,
-                        hasSearchQuery: state.hasSearchQuery,
+                        unlockedClipIds: state.unlockedClipIds,
+                        hasActiveFilters: state.hasActiveFilters,
                         now: _now,
                         onOpenItem: _openItem,
                         onShowItemActions: _showItemActions,

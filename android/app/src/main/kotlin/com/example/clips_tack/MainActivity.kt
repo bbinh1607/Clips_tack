@@ -7,21 +7,35 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private var shortcutChannel: MethodChannel? = null
     private var pendingShortcutAction: String? = null
+    private val pendingSharedText = ArrayDeque<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         pendingShortcutAction = shortcutActionFromIntent(intent)
+        if (savedInstanceState == null) {
+            enqueueSharedText(intent)
+        } else {
+            savedInstanceState.getStringArrayList(STATE_SHARED_TEXT)?.let(pendingSharedText::addAll)
+        }
         super.onCreate(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(STATE_SHARED_TEXT, ArrayList(pendingSharedText))
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (enqueueSharedText(intent)) {
+            shortcutChannel?.invokeMethod("onSharedTextAvailable", null)
+        }
         handleShortcutIntent(intent, dispatchToFlutter = true)
     }
 
@@ -61,6 +75,16 @@ class MainActivity : FlutterActivity() {
                     pendingShortcutAction = null
                     result.success(null)
                 }
+                "peekSharedText" -> result.success(pendingSharedText.firstOrNull())
+                "finishSharedText" -> {
+                    if (call.argument<Boolean>("saved") == true) {
+                        pendingSharedText.removeFirstOrNull()
+                    }
+                    call.argument<String>("message")?.let {
+                        Toast.makeText(this, it, Toast.LENGTH_SHORT).show()
+                    }
+                    result.success(null)
+                }
                 "updateWidgets" -> {
                     ClipStackWidgetProvider.updateAll(this)
                     result.success(true)
@@ -68,6 +92,18 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    private fun enqueueSharedText(intent: Intent): Boolean {
+        if (intent.action != Intent.ACTION_SEND || intent.type?.startsWith("text/") != true) {
+            return false
+        }
+        val text = (intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
+            ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text)
+            ?.toString()?.trim()
+        if (text.isNullOrEmpty()) return false
+        pendingSharedText.addLast(text)
+        return true
     }
 
     private fun handleShortcutIntent(intent: Intent?, dispatchToFlutter: Boolean) {
@@ -137,6 +173,7 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val OVERLAY_CHANNEL = "clips_tack/overlay"
         private const val MOBILE_SHORTCUT_CHANNEL = "clips_tack/mobile_shortcuts"
+        private const val STATE_SHARED_TEXT = "pending_shared_text"
         private const val FLUTTER_PREFS_NAME = "FlutterSharedPreferences"
         private const val OVERLAY_BUBBLE_ENABLED_KEY = "flutter.overlay_bubble_enabled"
 

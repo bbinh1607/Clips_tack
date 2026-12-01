@@ -43,3 +43,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Signing and service account secrets
+/android/key.properties
+*.jks
+clips-tack-*.json

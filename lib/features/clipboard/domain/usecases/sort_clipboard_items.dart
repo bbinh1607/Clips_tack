@@ -7,9 +7,6 @@ class SortClipboardItems {
     final sorted = [...items];
 
     sorted.sort((a, b) {
-      if (a.isPinned != b.isPinned) {
-        return a.isPinned ? -1 : 1;
-      }
       return b.createdAt.compareTo(a.createdAt);
     });
 

@@ -27,6 +27,30 @@ class AppLocalizationsVi extends AppLocalizations {
   String get starredTab => 'Đã ghim';
 
   @override
+  String get folderTab => 'Thư mục';
+
+  @override
+  String get foldersTitle => 'Thư mục';
+
+  @override
+  String get emptyFoldersMessage =>
+      'Chưa có thư mục nào. Hãy thêm thư mục khi tạo hoặc sửa clip.';
+
+  @override
+  String get emptyFolderClipsMessage => 'Chưa có clip nào trong thư mục này.';
+
+  @override
+  String folderClipCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clip',
+      one: '1 clip',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get drawerDescription =>
       'Những đoạn bạn sao chép được sắp xếp gọn gàng và sẵn sàng để dùng lại.';
 
@@ -79,10 +103,26 @@ class AppLocalizationsVi extends AppLocalizations {
   String get unpinAction => 'Bỏ ghim';
 
   @override
+  String get lockClipAction => 'Khóa clip';
+
+  @override
+  String get unlockClipAction => 'Mở khóa clip';
+
+  @override
   String get pinnedMessage => 'Đã ghim';
 
   @override
   String get unpinnedMessage => 'Đã bỏ ghim';
+
+  @override
+  String get clipLockedMessage => 'Đã khóa clip';
+
+  @override
+  String get clipUnlockedMessage => 'Đã mở khóa clip';
+
+  @override
+  String get clipLockRequiresAppLockMessage =>
+      'Hãy bật khóa app trước để khóa clip.';
 
   @override
   String get editAction => 'Chỉnh sửa';
@@ -98,6 +138,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get savedMessage => 'Đã lưu';
+
+  @override
+  String get clipSaveFailedMessage => 'Chưa lưu được clip. Hãy thử lại.';
+
+  @override
+  String get saveCurrentClipboardTooltip => 'Lưu nội dung clipboard';
+
+  @override
+  String get emptySystemClipboardMessage => 'Clipboard hiện không có văn bản.';
 
   @override
   String get updatedMessage => 'Đã cập nhật';
@@ -120,7 +169,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get editorCreateDescription =>
-      'Lưu nội dung đang có trong clipboard hoặc viết một đoạn mới.';
+      'Nhập nội dung mới và sắp xếp bằng thư mục hoặc tag.';
 
   @override
   String get editorEditDescription =>
@@ -128,6 +177,39 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get editorHint => 'Dán hoặc nhập nội dung tại đây';
+
+  @override
+  String get editorOrganizationTitle => 'Sắp xếp';
+
+  @override
+  String get clipFolderLabel => 'Thư mục';
+
+  @override
+  String get clipTagsLabel => 'Tag';
+
+  @override
+  String get editorFolderHint => 'VD: Công việc';
+
+  @override
+  String get editorSelectFolderHint => 'Chọn thư mục';
+
+  @override
+  String get createFolderAction => 'Tạo mới';
+
+  @override
+  String get chooseExistingFolderAction => 'Chọn có sẵn';
+
+  @override
+  String get editorTagsHint => 'Cách nhau bằng dấu phẩy';
+
+  @override
+  String get allClipsFilter => 'Tất cả clip';
+
+  @override
+  String get folderFilterTooltip => 'Lọc theo thư mục';
+
+  @override
+  String get tagFilterTooltip => 'Lọc theo tag';
 
   @override
   String get settingsIntro =>
@@ -150,6 +232,101 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get languageVietnamese => 'Tiếng Việt';
+
+  @override
+  String get securitySectionTitle => 'Bảo mật';
+
+  @override
+  String get appLockSettingTitle => 'Khóa app';
+
+  @override
+  String get appLockSettingSubtitle => 'Yêu cầu PIN khi mở ClipStack.';
+
+  @override
+  String get biometricLockTitle => 'Vân tay / Khuôn mặt';
+
+  @override
+  String get biometricLockSubtitle =>
+      'Dùng sinh trắc học để mở khóa nhanh hơn.';
+
+  @override
+  String get biometricUnavailableSubtitle =>
+      'Thiết bị này chưa có phương thức sinh trắc học khả dụng.';
+
+  @override
+  String get changePinAction => 'Đổi PIN';
+
+  @override
+  String get changePinSubtitle => 'Cập nhật mã PIN khóa ClipStack.';
+
+  @override
+  String get createAppLockPinTitle => 'Tạo PIN khóa app';
+
+  @override
+  String get disableAppLockTitle => 'Tắt khóa app';
+
+  @override
+  String get appLockPinLabel => 'PIN';
+
+  @override
+  String get appLockConfirmPinLabel => 'Xác nhận PIN';
+
+  @override
+  String get currentPinLabel => 'PIN hiện tại';
+
+  @override
+  String get newPinLabel => 'PIN mới';
+
+  @override
+  String get createPinAction => 'Tạo PIN';
+
+  @override
+  String get appLockTitle => 'ClipStack đang bị khóa';
+
+  @override
+  String get appLockSubtitle => 'Nhập PIN hoặc dùng sinh trắc học để tiếp tục.';
+
+  @override
+  String get appLockUnlockAction => 'Mở khóa';
+
+  @override
+  String get appLockBiometricAction => 'Dùng sinh trắc học';
+
+  @override
+  String get appLockBiometricReason => 'Mở khóa ClipStack';
+
+  @override
+  String get clipUnlockBiometricReason => 'Mở khóa clip đã khóa';
+
+  @override
+  String get appLockWrongPinMessage => 'Sai PIN';
+
+  @override
+  String get appLockInvalidPinMessage => 'PIN phải gồm 4-8 số';
+
+  @override
+  String get appLockPinMismatchMessage => 'PIN xác nhận không khớp';
+
+  @override
+  String get appLockGenericError => 'Chưa thể cập nhật khóa app';
+
+  @override
+  String get appLockBiometricFailed => 'Chưa hoàn tất mở khóa sinh trắc học';
+
+  @override
+  String get appLockEnabledMessage => 'Đã bật khóa app';
+
+  @override
+  String get appLockDisabledMessage => 'Đã tắt khóa app';
+
+  @override
+  String get biometricEnabledMessage => 'Đã bật mở khóa sinh trắc học';
+
+  @override
+  String get biometricDisabledMessage => 'Đã tắt mở khóa sinh trắc học';
+
+  @override
+  String get pinChangedMessage => 'Đã cập nhật PIN';
 
   @override
   String get overlaySectionTitle => 'Truy cập nổi';
@@ -185,7 +362,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get autoTrackingTitle => 'Tự động theo dõi';
 
   @override
-  String get autoTrackingSubtitle => 'Bật khi ứng dụng đang mở';
+  String get autoTrackingSubtitle =>
+      'Tự lưu văn bản khi ClipStack đang ở phía trước. Khi bạn quay lại, ClipStack có thể lưu nội dung hiện có trong clipboard.';
+
+  @override
+  String get shareToClipStackTitle => 'Lưu từ ứng dụng khác';
+
+  @override
+  String get shareToClipStackSubtitle =>
+      'Chọn văn bản hoặc liên kết, nhấn Chia sẻ rồi chọn ClipStack để lưu vào Lịch sử.';
 
   @override
   String get savedSnippetsTitle => 'Đoạn đã lưu';
@@ -209,7 +394,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get emptyClipboardDescription =>
-      'Những mục bạn sao chép sẽ xuất hiện ở đây dưới dạng các đoạn nội dung đã được chọn lọc.';
+      'Quay lại ClipStack sau khi sao chép văn bản, hoặc nhấn Lưu nội dung clipboard.';
 
   @override
   String get pinClipPrompt => 'Hãy ghim một mục để luôn giữ nó ở gần bạn.';
@@ -226,6 +411,19 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get pinnedChip => 'Đã ghim';
+
+  @override
+  String get lockedClipChip => 'Đã khóa';
+
+  @override
+  String get lockedClipTitle => 'Clip đã khóa';
+
+  @override
+  String get lockedClipHiddenMessage =>
+      'Nội dung đang được ẩn cho tới khi bạn mở khóa clip này.';
+
+  @override
+  String get clipUnlockFailedMessage => 'Chưa thể mở khóa clip này';
 
   @override
   String get justNow => 'Vừa xong';

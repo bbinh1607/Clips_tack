@@ -73,16 +73,25 @@ class ClipStackDrawer extends StatelessWidget {
                 },
               ),
               _DrawerTile(
-                icon: Icons.settings_rounded,
-                label: l10n.settingsTitle,
+                icon: Icons.folder_rounded,
+                label: l10n.folderTab,
                 selected: currentIndex == 2,
                 onTap: () {
                   Navigator.of(context).pop();
-                  context.go(AppRoutes.settings);
+                  context.go(AppRoutes.folders);
                 },
               ),
               const Spacer(),
               const Divider(),
+              _DrawerTile(
+                icon: Icons.settings_rounded,
+                label: l10n.settingsTitle,
+                selected: false,
+                onTap: () {
+                  Navigator.of(context).pop();
+                  context.pushNamed(AppRoutes.settings);
+                },
+              ),
               _DrawerTile(
                 icon: Icons.logout_rounded,
                 label: l10n.logoutAction,

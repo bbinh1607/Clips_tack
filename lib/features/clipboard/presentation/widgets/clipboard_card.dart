@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 class ClipboardCard extends StatefulWidget {
   const ClipboardCard({
     required this.item,
+    required this.isUnlocked,
     required this.relativeTime,
     required this.onTap,
     required this.onLongPress,
@@ -14,6 +15,7 @@ class ClipboardCard extends StatefulWidget {
   });
 
   final ClipboardItem item;
+  final bool isUnlocked;
   final String relativeTime;
   final ValueChanged<Rect?> onTap;
   final VoidCallback onLongPress;
@@ -37,42 +39,69 @@ class _ClipboardCardState extends State<ClipboardCard> {
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = Color.lerp(
-      context.colors.outline,
-      context.colors.surface,
-      AppOpacity.strongOutline,
-    )!;
+    final isProtected = widget.item.isLocked && !widget.isUnlocked;
+    final borderColor = widget.item.isLocked
+        ? context.colors.secondary
+        : widget.item.isPinned
+        ? context.colors.primary
+        : Color.lerp(
+            context.colors.outline,
+            context.colors.surface,
+            AppOpacity.strongOutline,
+          )!;
     final surfaceTint = Color.lerp(
       context.colors.surface,
-      context.colors.primary,
-      widget.item.isPinned
+      widget.item.isLocked ? context.colors.secondary : context.colors.primary,
+      widget.item.isPinned || widget.item.isLocked
           ? AppOpacity.tintedSurface
           : AppOpacity.subtleSurface,
     )!;
-    final kindIcon = switch (widget.item.kind) {
-      ClipKind.link => Icons.link_rounded,
-      ClipKind.phone => Icons.phone_rounded,
-      ClipKind.text => null,
-    };
+    final kindIcon = isProtected
+        ? Icons.lock_rounded
+        : switch (widget.item.kind) {
+            ClipKind.link => Icons.link_rounded,
+            ClipKind.phone => Icons.phone_rounded,
+            ClipKind.text => null,
+          };
     final contentStyle = context.text.bodyLarge?.copyWith(
       height: AppTypography.contentLineHeight,
-      color: widget.item.kind == ClipKind.link
+      color: isProtected
+          ? Color.lerp(
+              context.colors.onSurface,
+              context.colors.surface,
+              AppOpacity.mutedText,
+            )
+          : widget.item.kind == ClipKind.link
           ? context.colors.primary
           : context.colors.onSurface,
       fontWeight: FontWeight.w500,
-      decoration: widget.item.kind == ClipKind.link
+      decoration: !isProtected && widget.item.kind == ClipKind.link
           ? TextDecoration.underline
           : TextDecoration.none,
       decorationColor: context.colors.primary,
     );
     final chips = <Widget>[
-      if (widget.item.kind == ClipKind.link)
-        _MetaChip(label: context.l10n.linkChip),
-      if (widget.item.kind == ClipKind.phone)
-        _MetaChip(label: context.l10n.phoneChip),
+      if (!isProtected) ...[
+        if (widget.item.hasFolder)
+          _MetaChip(
+            label: widget.item.normalizedFolder,
+            icon: Icons.folder_rounded,
+          ),
+        for (final tag in widget.item.normalizedTags)
+          _MetaChip(label: '#$tag', icon: Icons.local_offer_rounded),
+        if (widget.item.kind == ClipKind.link)
+          _MetaChip(label: context.l10n.linkChip),
+        if (widget.item.kind == ClipKind.phone)
+          _MetaChip(label: context.l10n.phoneChip),
+      ],
       if (widget.item.isPinned)
         _MetaChip(label: context.l10n.pinnedChip, icon: Icons.push_pin_rounded),
+      if (widget.item.isLocked)
+        _MetaChip(label: context.l10n.lockedClipChip, icon: Icons.lock_rounded),
     ];
+    final preview = isProtected
+        ? context.l10n.lockedClipHiddenMessage
+        : widget.item.preview;
 
     return Material(
       key: _cardKey,
@@ -114,6 +143,14 @@ class _ClipboardCardState extends State<ClipboardCard> {
                       ),
                       const SizedBox(width: AppSpace.md),
                     ],
+                    if (widget.item.isLocked) ...[
+                      Icon(
+                        Icons.lock_rounded,
+                        size: AppSize.iconMedium,
+                        color: context.colors.secondary,
+                      ),
+                      const SizedBox(width: AppSpace.md),
+                    ],
                     if (widget.item.isPinned)
                       Icon(
                         Icons.push_pin_rounded,
@@ -124,7 +161,7 @@ class _ClipboardCardState extends State<ClipboardCard> {
                 ),
                 const SizedBox(height: AppSpace.lg),
                 Text(
-                  widget.item.preview,
+                  preview,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: contentStyle,

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:clips_tack/app/router/app_router.dart';
-import 'package:clips_tack/core/constants/app_constants.dart';
 import 'package:clips_tack/core/extensions/context_ext.dart';
 import 'package:clips_tack/core/platform/mobile_shortcut_channel.dart';
 import 'package:clips_tack/core/widgets/app_button.dart';
@@ -27,7 +26,7 @@ class ClipStackShell extends StatefulWidget {
 class _ClipStackShellState extends State<ClipStackShell> {
   StreamSubscription<String>? _shortcutSubscription;
 
-  bool get _isSettingsTab => widget.navigationShell.currentIndex == 2;
+  bool get _isFoldersTab => widget.navigationShell.currentIndex == 2;
 
   @override
   void initState() {
@@ -59,14 +58,9 @@ class _ClipStackShellState extends State<ClipStackShell> {
   }
 
   Future<void> _openEditor() async {
-    final draft = await context.read<ClipboardBloc>().loadClipboardDraft();
-    if (!mounted) {
-      return;
-    }
-
     final message = await context.pushNamed<String>(
       AppRoutes.editor,
-      extra: ClipEditorPayload(initialContent: draft ?? ''),
+      extra: const ClipEditorPayload(),
     );
 
     if (!mounted || message == null) {
@@ -74,6 +68,23 @@ class _ClipStackShellState extends State<ClipStackShell> {
     }
 
     _showSnackBar(message);
+  }
+
+  Future<void> _saveCurrentClipboard() async {
+    final l10n = context.l10n;
+    final String message;
+    try {
+      final saved = await context.read<ClipboardBloc>().saveCurrentClipboard();
+      message = switch (saved) {
+        true => l10n.savedMessage,
+        false => l10n.duplicateClipMessage,
+        null => l10n.emptySystemClipboardMessage,
+      };
+    } catch (_) {
+      if (mounted) _showSnackBar(l10n.clipSaveFailedMessage);
+      return;
+    }
+    if (mounted) _showSnackBar(message);
   }
 
   void _onDestinationSelected(int index) {
@@ -144,29 +155,29 @@ class _ClipStackShellState extends State<ClipStackShell> {
             pinnedCount: clipboardState.pinnedCount,
           ),
           titleWidget: AppText.titleLarge(
-            _isSettingsTab ? l10n.settingsTitle : l10n.appName,
-            color: _isSettingsTab
+            _isFoldersTab ? l10n.foldersTitle : l10n.appName,
+            color: _isFoldersTab
                 ? context.colors.onSurface
                 : context.colors.primary,
           ),
           actions: [
-            if (_isSettingsTab)
-              const SizedBox(width: AppSize.appBarActionPlaceholder)
-            else
-              AppButton.icon(
-                icon: Icons.settings_rounded,
-                onPressed: () => context.go(AppRoutes.settings),
-                tooltip: l10n.settingsTooltip,
-              ),
+            AppButton.icon(
+              icon: Icons.assignment_turned_in_outlined,
+              onPressed: _saveCurrentClipboard,
+              tooltip: l10n.saveCurrentClipboardTooltip,
+            ),
+            AppButton.icon(
+              icon: Icons.settings_rounded,
+              onPressed: () => context.pushNamed(AppRoutes.settings),
+              tooltip: l10n.settingsTooltip,
+            ),
           ],
           body: widget.navigationShell,
-          floatingActionButton: _isSettingsTab
-              ? null
-              : FloatingActionButton(
-                  onPressed: _openEditor,
-                  tooltip: l10n.saveClipTooltip,
-                  child: const Icon(Icons.content_paste_rounded),
-                ),
+          floatingActionButton: FloatingActionButton(
+            onPressed: _openEditor,
+            tooltip: l10n.saveClipTooltip,
+            child: const Icon(Icons.content_paste_rounded),
+          ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: widget.navigationShell.currentIndex,
             onDestinationSelected: _onDestinationSelected,
@@ -180,8 +191,8 @@ class _ClipStackShellState extends State<ClipStackShell> {
                 label: l10n.starredTab,
               ),
               NavigationDestination(
-                icon: const Icon(Icons.settings_rounded),
-                label: l10n.settingsTitle,
+                icon: const Icon(Icons.folder_rounded),
+                label: l10n.folderTab,
               ),
             ],
           ),

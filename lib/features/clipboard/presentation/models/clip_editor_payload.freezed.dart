@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ClipEditorPayload {
 
- String? get clipId; String get initialContent;
+ String? get clipId; String get initialContent; String get initialFolder; List<String> get initialTags;
 /// Create a copy of ClipEditorPayload
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $ClipEditorPayloadCopyWith<ClipEditorPayload> get copyWith => _$ClipEditorPayloa
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClipEditorPayload&&(identical(other.clipId, clipId) || other.clipId == clipId)&&(identical(other.initialContent, initialContent) || other.initialContent == initialContent));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClipEditorPayload&&(identical(other.clipId, clipId) || other.clipId == clipId)&&(identical(other.initialContent, initialContent) || other.initialContent == initialContent)&&(identical(other.initialFolder, initialFolder) || other.initialFolder == initialFolder)&&const DeepCollectionEquality().equals(other.initialTags, initialTags));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,clipId,initialContent);
+int get hashCode => Object.hash(runtimeType,clipId,initialContent,initialFolder,const DeepCollectionEquality().hash(initialTags));
 
 @override
 String toString() {
-  return 'ClipEditorPayload(clipId: $clipId, initialContent: $initialContent)';
+  return 'ClipEditorPayload(clipId: $clipId, initialContent: $initialContent, initialFolder: $initialFolder, initialTags: $initialTags)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $ClipEditorPayloadCopyWith<$Res>  {
   factory $ClipEditorPayloadCopyWith(ClipEditorPayload value, $Res Function(ClipEditorPayload) _then) = _$ClipEditorPayloadCopyWithImpl;
 @useResult
 $Res call({
- String? clipId, String initialContent
+ String? clipId, String initialContent, String initialFolder, List<String> initialTags
 });
 
 
@@ -62,11 +62,13 @@ class _$ClipEditorPayloadCopyWithImpl<$Res>
 
 /// Create a copy of ClipEditorPayload
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? clipId = freezed,Object? initialContent = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? clipId = freezed,Object? initialContent = null,Object? initialFolder = null,Object? initialTags = null,}) {
   return _then(_self.copyWith(
 clipId: freezed == clipId ? _self.clipId : clipId // ignore: cast_nullable_to_non_nullable
 as String?,initialContent: null == initialContent ? _self.initialContent : initialContent // ignore: cast_nullable_to_non_nullable
-as String,
+as String,initialFolder: null == initialFolder ? _self.initialFolder : initialFolder // ignore: cast_nullable_to_non_nullable
+as String,initialTags: null == initialTags ? _self.initialTags : initialTags // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 
@@ -151,10 +153,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? clipId,  String initialContent)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? clipId,  String initialContent,  String initialFolder,  List<String> initialTags)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ClipEditorPayload() when $default != null:
-return $default(_that.clipId,_that.initialContent);case _:
+return $default(_that.clipId,_that.initialContent,_that.initialFolder,_that.initialTags);case _:
   return orElse();
 
 }
@@ -172,10 +174,10 @@ return $default(_that.clipId,_that.initialContent);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? clipId,  String initialContent)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? clipId,  String initialContent,  String initialFolder,  List<String> initialTags)  $default,) {final _that = this;
 switch (_that) {
 case _ClipEditorPayload():
-return $default(_that.clipId,_that.initialContent);case _:
+return $default(_that.clipId,_that.initialContent,_that.initialFolder,_that.initialTags);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -192,10 +194,10 @@ return $default(_that.clipId,_that.initialContent);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? clipId,  String initialContent)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? clipId,  String initialContent,  String initialFolder,  List<String> initialTags)?  $default,) {final _that = this;
 switch (_that) {
 case _ClipEditorPayload() when $default != null:
-return $default(_that.clipId,_that.initialContent);case _:
+return $default(_that.clipId,_that.initialContent,_that.initialFolder,_that.initialTags);case _:
   return null;
 
 }
@@ -207,11 +209,19 @@ return $default(_that.clipId,_that.initialContent);case _:
 
 
 class _ClipEditorPayload implements ClipEditorPayload {
-  const _ClipEditorPayload({this.clipId, this.initialContent = ''});
+  const _ClipEditorPayload({this.clipId, this.initialContent = '', this.initialFolder = '', final  List<String> initialTags = const <String>[]}): _initialTags = initialTags;
   
 
 @override final  String? clipId;
 @override@JsonKey() final  String initialContent;
+@override@JsonKey() final  String initialFolder;
+ final  List<String> _initialTags;
+@override@JsonKey() List<String> get initialTags {
+  if (_initialTags is EqualUnmodifiableListView) return _initialTags;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_initialTags);
+}
+
 
 /// Create a copy of ClipEditorPayload
 /// with the given fields replaced by the non-null parameter values.
@@ -223,16 +233,16 @@ _$ClipEditorPayloadCopyWith<_ClipEditorPayload> get copyWith => __$ClipEditorPay
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClipEditorPayload&&(identical(other.clipId, clipId) || other.clipId == clipId)&&(identical(other.initialContent, initialContent) || other.initialContent == initialContent));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClipEditorPayload&&(identical(other.clipId, clipId) || other.clipId == clipId)&&(identical(other.initialContent, initialContent) || other.initialContent == initialContent)&&(identical(other.initialFolder, initialFolder) || other.initialFolder == initialFolder)&&const DeepCollectionEquality().equals(other._initialTags, _initialTags));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,clipId,initialContent);
+int get hashCode => Object.hash(runtimeType,clipId,initialContent,initialFolder,const DeepCollectionEquality().hash(_initialTags));
 
 @override
 String toString() {
-  return 'ClipEditorPayload(clipId: $clipId, initialContent: $initialContent)';
+  return 'ClipEditorPayload(clipId: $clipId, initialContent: $initialContent, initialFolder: $initialFolder, initialTags: $initialTags)';
 }
 
 
@@ -243,7 +253,7 @@ abstract mixin class _$ClipEditorPayloadCopyWith<$Res> implements $ClipEditorPay
   factory _$ClipEditorPayloadCopyWith(_ClipEditorPayload value, $Res Function(_ClipEditorPayload) _then) = __$ClipEditorPayloadCopyWithImpl;
 @override @useResult
 $Res call({
- String? clipId, String initialContent
+ String? clipId, String initialContent, String initialFolder, List<String> initialTags
 });
 
 
@@ -260,11 +270,13 @@ class __$ClipEditorPayloadCopyWithImpl<$Res>
 
 /// Create a copy of ClipEditorPayload
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? clipId = freezed,Object? initialContent = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? clipId = freezed,Object? initialContent = null,Object? initialFolder = null,Object? initialTags = null,}) {
   return _then(_ClipEditorPayload(
 clipId: freezed == clipId ? _self.clipId : clipId // ignore: cast_nullable_to_non_nullable
 as String?,initialContent: null == initialContent ? _self.initialContent : initialContent // ignore: cast_nullable_to_non_nullable
-as String,
+as String,initialFolder: null == initialFolder ? _self.initialFolder : initialFolder // ignore: cast_nullable_to_non_nullable
+as String,initialTags: null == initialTags ? _self._initialTags : initialTags // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 

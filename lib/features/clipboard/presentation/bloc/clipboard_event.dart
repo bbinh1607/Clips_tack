@@ -14,6 +14,22 @@ final class ClipboardSearchChanged extends ClipboardEvent {
   final String query;
 }
 
+final class ClipboardFolderFilterChanged extends ClipboardEvent {
+  const ClipboardFolderFilterChanged(this.folder);
+
+  final String folder;
+}
+
+final class ClipboardTagFilterChanged extends ClipboardEvent {
+  const ClipboardTagFilterChanged(this.tag);
+
+  final String tag;
+}
+
+final class ClipboardMetadataFiltersCleared extends ClipboardEvent {
+  const ClipboardMetadataFiltersCleared();
+}
+
 final class ClipboardDraftRequested extends ClipboardEvent {
   const ClipboardDraftRequested(this.completer);
 
@@ -28,10 +44,17 @@ final class ClipboardClipCopied extends ClipboardEvent {
 }
 
 final class ClipboardClipAdded extends ClipboardEvent {
-  const ClipboardClipAdded({required this.content, required this.completer});
+  const ClipboardClipAdded({
+    required this.content,
+    required this.completer,
+    this.folder,
+    this.tags = const <String>[],
+  });
 
   final String content;
   final Completer<bool> completer;
+  final String? folder;
+  final List<String> tags;
 }
 
 final class ClipboardClipUpdated extends ClipboardEvent {
@@ -39,11 +62,15 @@ final class ClipboardClipUpdated extends ClipboardEvent {
     required this.id,
     required this.content,
     required this.completer,
+    this.folder,
+    this.tags,
   });
 
   final String id;
   final String content;
   final Completer<bool> completer;
+  final String? folder;
+  final List<String>? tags;
 }
 
 final class ClipboardClipPinToggled extends ClipboardEvent {
@@ -52,14 +79,20 @@ final class ClipboardClipPinToggled extends ClipboardEvent {
   final String id;
 }
 
-final class ClipboardClipDeleted extends ClipboardEvent {
-  const ClipboardClipDeleted(this.id);
+final class ClipboardClipLockToggled extends ClipboardEvent {
+  const ClipboardClipLockToggled(this.id);
 
   final String id;
 }
 
-final class _ClipboardExternalTextObserved extends ClipboardEvent {
-  const _ClipboardExternalTextObserved(this.content);
+final class ClipboardClipUnlockedForSession extends ClipboardEvent {
+  const ClipboardClipUnlockedForSession(this.id);
 
-  final String content;
+  final String id;
+}
+
+final class ClipboardClipDeleted extends ClipboardEvent {
+  const ClipboardClipDeleted(this.id);
+
+  final String id;
 }

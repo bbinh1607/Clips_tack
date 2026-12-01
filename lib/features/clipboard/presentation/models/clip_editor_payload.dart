@@ -7,5 +7,7 @@ abstract class ClipEditorPayload with _$ClipEditorPayload {
   const factory ClipEditorPayload({
     String? clipId,
     @Default('') String initialContent,
+    @Default('') String initialFolder,
+    @Default(<String>[]) List<String> initialTags,
   }) = _ClipEditorPayload;
 }

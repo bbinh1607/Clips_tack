@@ -2,10 +2,12 @@ import 'package:clips_tack/app/router/app_router.dart';
 import 'package:clips_tack/core/constants/app_constants.dart';
 import 'package:clips_tack/core/extensions/context_ext.dart';
 import 'package:clips_tack/core/widgets/app_text.dart';
+import 'package:clips_tack/features/app_lock/presentation/cubit/app_lock_cubit.dart';
 import 'package:clips_tack/features/clipboard/domain/entities/clipboard_item.dart';
 import 'package:clips_tack/features/clipboard/presentation/bloc/clipboard_bloc.dart';
 import 'package:clips_tack/features/clipboard/presentation/models/clip_editor_payload.dart';
 import 'package:clips_tack/features/clipboard/presentation/widgets/clip_detail_card.dart';
+import 'package:clips_tack/features/clipboard/presentation/widgets/clip_unlock_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -106,7 +108,11 @@ class _ClipDetailViewState extends State<_ClipDetailView>
   }
 
   Future<void> _copyItem(ClipboardItem item) async {
-    await context.read<ClipboardBloc>().copyClip(item);
+    if (!await _ensureClipAccess(item)) {
+      return;
+    }
+
+    await context.read<ClipboardBloc>().copyClip(_currentItem(item));
     if (!mounted) {
       return;
     }
@@ -121,10 +127,45 @@ class _ClipDetailViewState extends State<_ClipDetailView>
     );
   }
 
+  Future<void> _toggleLock(ClipboardItem item) async {
+    final bloc = context.read<ClipboardBloc>();
+    final currentItem = _currentItem(item);
+
+    if (!currentItem.isLocked && !context.read<AppLockCubit>().state.isEnabled) {
+      _showSnackBar(context.l10n.clipLockRequiresAppLockMessage);
+      return;
+    }
+
+    if (currentItem.isLocked && !await _ensureClipAccess(currentItem)) {
+      return;
+    }
+
+    bloc.toggleLock(currentItem.id);
+    _showSnackBar(
+      currentItem.isLocked
+          ? context.l10n.clipUnlockedMessage
+          : context.l10n.clipLockedMessage,
+    );
+  }
+
+  Future<void> _unlockForViewing(ClipboardItem item) async {
+    await _ensureClipAccess(item);
+  }
+
   Future<void> _editItem(ClipboardItem item) async {
+    if (!await _ensureClipAccess(item)) {
+      return;
+    }
+
+    final currentItem = _currentItem(item);
     final message = await context.pushNamed<String>(
       AppRoutes.editor,
-      extra: ClipEditorPayload(clipId: item.id, initialContent: item.content),
+      extra: ClipEditorPayload(
+        clipId: currentItem.id,
+        initialContent: currentItem.content,
+        initialFolder: currentItem.normalizedFolder,
+        initialTags: currentItem.normalizedTags,
+      ),
     );
 
     if (!mounted || message == null) {
@@ -224,6 +265,35 @@ class _ClipDetailViewState extends State<_ClipDetailView>
       ..showSnackBar(SnackBar(content: AppText.bodyMedium(message)));
   }
 
+  ClipboardItem _currentItem(ClipboardItem item) {
+    return context.read<ClipboardBloc>().state.items.firstWhere(
+      (currentItem) => currentItem.id == item.id,
+      orElse: () => item,
+    );
+  }
+
+  Future<bool> _ensureClipAccess(ClipboardItem item) async {
+    final bloc = context.read<ClipboardBloc>();
+    final currentItem = _currentItem(item);
+
+    if (bloc.state.isClipUnlocked(currentItem)) {
+      return true;
+    }
+
+    if (!context.read<AppLockCubit>().state.isEnabled) {
+      _showSnackBar(context.l10n.clipLockRequiresAppLockMessage);
+      return false;
+    }
+
+    final didUnlock = await showClipUnlockDialog(context: context);
+    if (!mounted || !didUnlock) {
+      return false;
+    }
+
+    bloc.unlockClipForSession(currentItem.id);
+    return true;
+  }
+
   List<ClipboardItem> _itemsFromState(List<ClipboardItem> stateItems) {
     final stateItemsById = {for (final item in stateItems) item.id: item};
 
@@ -259,7 +329,8 @@ class _ClipDetailViewState extends State<_ClipDetailView>
 
   @override
   Widget build(BuildContext context) {
-    final items = _itemsFromState(context.watch<ClipboardBloc>().state.items);
+    final clipboardState = context.watch<ClipboardBloc>().state;
+    final items = _itemsFromState(clipboardState.items);
     final verticalDragProgress = context.height == 0
         ? 0.0
         : (_verticalDismissDragOffset.abs() / context.height).clamp(0.0, 1.0);
@@ -333,9 +404,14 @@ class _ClipDetailViewState extends State<_ClipDetailView>
                                 child: ClipDetailCard(
                                   key: ValueKey('clip-detail-card-${item.id}'),
                                   item: item,
+                                  isUnlocked: clipboardState.isClipUnlocked(
+                                    item,
+                                  ),
                                   radius: cardRadius,
                                   onCopy: () => _copyItem(item),
                                   onTogglePin: () => _togglePin(item),
+                                  onToggleLock: () => _toggleLock(item),
+                                  onUnlock: () => _unlockForViewing(item),
                                   onEdit: () => _editItem(item),
                                   onDelete: () => _deleteItem(item),
                                 ),

@@ -1,3 +1,4 @@
+import 'package:clips_tack/features/clipboard/domain/entities/clip_metadata.dart';
 import 'package:clips_tack/features/clipboard/domain/entities/clipboard_item.dart';
 import 'package:clips_tack/features/clipboard/domain/usecases/clipboard_mutation_result.dart';
 import 'package:clips_tack/features/clipboard/domain/usecases/sort_clipboard_items.dart';
@@ -13,6 +14,8 @@ class UpdateClipboardItem {
     required String id,
     required String content,
     required List<ClipboardItem> currentItems,
+    String? folder,
+    List<String>? tags,
   }) {
     final normalized = _normalize(content);
     if (normalized == null ||
@@ -28,7 +31,15 @@ class UpdateClipboardItem {
           }
 
           didUpdate = true;
-          return item.copyWith(content: normalized);
+          return item.copyWith(
+            content: normalized,
+            folder: folder == null
+                ? item.normalizedFolder
+                : ClipMetadata.normalizeFolder(folder),
+            tags: tags == null
+                ? item.normalizedTags
+                : ClipMetadata.normalizeTags(tags),
+          );
         })
         .toList(growable: false);
 

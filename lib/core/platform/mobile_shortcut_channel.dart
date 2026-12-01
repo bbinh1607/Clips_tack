@@ -13,11 +13,14 @@ abstract final class MobileShortcutAction {
 abstract final class MobileShortcutChannel {
   static const _channel = MethodChannel('clips_tack/mobile_shortcuts');
   static final _actions = StreamController<String>.broadcast();
+  static final _sharedTextNotifications = StreamController<void>.broadcast();
   static final searchFocusRequests = ValueNotifier<int>(0);
 
   static bool _isInitialized = false;
 
   static Stream<String> get actions => _actions.stream;
+  static Stream<void> get sharedTextNotifications =>
+      _sharedTextNotifications.stream;
 
   static void initialize() {
     if (_isInitialized) {
@@ -26,6 +29,10 @@ abstract final class MobileShortcutChannel {
 
     _isInitialized = true;
     _channel.setMethodCallHandler((call) async {
+      if (call.method == 'onSharedTextAvailable') {
+        _sharedTextNotifications.add(null);
+        return null;
+      }
       if (call.method != 'onShortcutAction') {
         return null;
       }
@@ -39,10 +46,21 @@ abstract final class MobileShortcutChannel {
     });
   }
 
+  static Future<String?> peekSharedText() =>
+      _channel.invokeMethod<String>('peekSharedText');
+
+  static Future<void> finishSharedText({
+    required bool saved,
+    required String message,
+  }) => _channel.invokeMethod<void>('finishSharedText', {
+    'saved': saved,
+    'message': message,
+  });
+
   static Future<String?> getInitialAction() async {
     initialize();
     try {
-      return _channel.invokeMethod<String>('getInitialAction');
+      return await _channel.invokeMethod<String>('getInitialAction');
     } catch (_) {
       return null;
     }

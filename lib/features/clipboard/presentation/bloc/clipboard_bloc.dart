@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bloc/bloc.dart';
 import 'package:clips_tack/core/constants/app_constants.dart';
 import 'package:clips_tack/features/clipboard/domain/entities/clipboard_item.dart';
+import 'package:clips_tack/features/clipboard/domain/usecases/clipboard_mutation_result.dart';
 import 'package:clips_tack/features/clipboard/domain/usecases/clipboard_usecases.dart';
 import 'package:injectable/injectable.dart';
 
@@ -22,21 +23,11 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     this.enableClipboardTracking = true,
   }) : _useCases = useCases,
        super(const ClipboardState()) {
-    on<ClipboardStarted>(_onStarted);
-    on<ClipboardSearchChanged>(_onSearchChanged);
-    on<ClipboardDraftRequested>(_onDraftRequested);
-    on<ClipboardClipCopied>(_onClipCopied);
-    on<ClipboardClipAdded>(_onClipAdded);
-    on<ClipboardClipUpdated>(_onClipUpdated);
-    on<ClipboardClipPinToggled>(_onClipPinToggled);
-    on<ClipboardClipDeleted>(_onClipDeleted);
-    on<_ClipboardExternalTextObserved>(_onExternalTextObserved);
-
+    on<ClipboardEvent>(
+      _onEvent,
+      transformer: (events, mapper) => events.asyncExpand(mapper),
+    );
     add(const ClipboardStarted());
-
-    if (enableClipboardTracking) {
-      _startTracking();
-    }
   }
 
   final ClipboardUseCases _useCases;
@@ -45,9 +36,78 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
 
   Timer? _poller;
   String? _lastObservedClipboard;
+  bool _isSyncing = false;
+  bool _historyLoaded = false;
+
+  Future<void> _onEvent(
+    ClipboardEvent event,
+    Emitter<ClipboardState> emit,
+  ) async {
+    switch (event) {
+      case ClipboardStarted():
+        await _onStarted(event, emit);
+      case ClipboardSearchChanged():
+        _onSearchChanged(event, emit);
+      case ClipboardFolderFilterChanged():
+        _onFolderFilterChanged(event, emit);
+      case ClipboardTagFilterChanged():
+        _onTagFilterChanged(event, emit);
+      case ClipboardMetadataFiltersCleared():
+        _onMetadataFiltersCleared(event, emit);
+      case ClipboardDraftRequested():
+        await _onDraftRequested(event, emit);
+      case ClipboardClipCopied():
+        await _onClipCopied(event, emit);
+      case ClipboardClipAdded():
+        await _onClipAdded(event, emit);
+      case ClipboardClipUpdated():
+        await _onClipUpdated(event, emit);
+      case ClipboardClipPinToggled():
+        await _onClipPinToggled(event, emit);
+      case ClipboardClipLockToggled():
+        await _onClipLockToggled(event, emit);
+      case ClipboardClipUnlockedForSession():
+        _onClipUnlockedForSession(event, emit);
+      case ClipboardClipDeleted():
+        await _onClipDeleted(event, emit);
+    }
+  }
+
+  void setForeground(bool isForeground) {
+    if (!isForeground) {
+      _poller?.cancel();
+      _poller = null;
+      return;
+    }
+    if (!enableClipboardTracking || _poller != null || isClosed) return;
+
+    _poller = Timer.periodic(pollInterval, (_) => unawaited(_syncClipboard()));
+    unawaited(_syncClipboard());
+  }
+
+  /// Returns null for an empty clipboard and false for a duplicate.
+  Future<bool?> saveCurrentClipboard() async {
+    final content = _normalize(await _useCases.readClipboardText());
+    if (content == null || isClosed) return null;
+    final didSave = await addClip(content);
+    _lastObservedClipboard = content;
+    return didSave;
+  }
 
   void setSearchQuery(String value) {
     add(ClipboardSearchChanged(value));
+  }
+
+  void setFolderFilter(String value) {
+    add(ClipboardFolderFilterChanged(value));
+  }
+
+  void setTagFilter(String value) {
+    add(ClipboardTagFilterChanged(value));
+  }
+
+  void clearMetadataFilters() {
+    add(const ClipboardMetadataFiltersCleared());
   }
 
   Future<String?> loadClipboardDraft() {
@@ -62,20 +122,52 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     return completer.future;
   }
 
-  Future<bool> addClip(String content) {
+  Future<bool> addClip(
+    String content, {
+    String? folder,
+    List<String> tags = const <String>[],
+  }) {
     final completer = Completer<bool>();
-    add(ClipboardClipAdded(content: content, completer: completer));
+    add(
+      ClipboardClipAdded(
+        content: content,
+        folder: folder,
+        tags: tags,
+        completer: completer,
+      ),
+    );
     return completer.future;
   }
 
-  Future<bool> updateClip({required String id, required String content}) {
+  Future<bool> updateClip({
+    required String id,
+    required String content,
+    String? folder,
+    List<String>? tags,
+  }) {
     final completer = Completer<bool>();
-    add(ClipboardClipUpdated(id: id, content: content, completer: completer));
+    add(
+      ClipboardClipUpdated(
+        id: id,
+        content: content,
+        folder: folder,
+        tags: tags,
+        completer: completer,
+      ),
+    );
     return completer.future;
   }
 
   void togglePin(String id) {
     add(ClipboardClipPinToggled(id));
+  }
+
+  void toggleLock(String id) {
+    add(ClipboardClipLockToggled(id));
+  }
+
+  void unlockClipForSession(String id) {
+    add(ClipboardClipUnlockedForSession(id));
   }
 
   void deleteClip(String id) {
@@ -89,7 +181,10 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     try {
       final items = await _useCases.loadItems();
       emit(state.copyWith(items: items));
-    } catch (_) {}
+      _historyLoaded = true;
+    } catch (error, stackTrace) {
+      addError(error, stackTrace);
+    }
   }
 
   void _onSearchChanged(
@@ -97,6 +192,37 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     Emitter<ClipboardState> emit,
   ) {
     emit(state.copyWith(searchQuery: event.query));
+  }
+
+  void _onFolderFilterChanged(
+    ClipboardFolderFilterChanged event,
+    Emitter<ClipboardState> emit,
+  ) {
+    final nextFolder =
+        state.activeFolder.toLowerCase() == event.folder.trim().toLowerCase()
+        ? ''
+        : event.folder.trim();
+
+    emit(state.copyWith(selectedFolder: nextFolder));
+  }
+
+  void _onTagFilterChanged(
+    ClipboardTagFilterChanged event,
+    Emitter<ClipboardState> emit,
+  ) {
+    final nextTag =
+        state.activeTag.toLowerCase() == event.tag.trim().toLowerCase()
+        ? ''
+        : event.tag.trim();
+
+    emit(state.copyWith(selectedTag: nextTag));
+  }
+
+  void _onMetadataFiltersCleared(
+    ClipboardMetadataFiltersCleared event,
+    Emitter<ClipboardState> emit,
+  ) {
+    emit(state.copyWith(selectedFolder: '', selectedTag: ''));
   }
 
   Future<void> _onDraftRequested(
@@ -130,105 +256,119 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     }
   }
 
-  void _onClipAdded(ClipboardClipAdded event, Emitter<ClipboardState> emit) {
-    final result = _useCases.addItem(
+  Future<void> _onClipAdded(
+    ClipboardClipAdded event,
+    Emitter<ClipboardState> emit,
+  ) => _saveMutation(
+    _useCases.addItem(
       content: event.content,
       currentItems: state.items,
-    );
+      folder: event.folder,
+      tags: event.tags,
+    ),
+    emit,
+    completer: event.completer,
+  );
 
-    if (result.didChange) {
-      emit(state.copyWith(items: result.items));
-      _persist(result.items);
-    }
-
-    event.completer.complete(result.didChange);
-  }
-
-  void _onClipUpdated(
+  Future<void> _onClipUpdated(
     ClipboardClipUpdated event,
     Emitter<ClipboardState> emit,
-  ) {
-    final result = _useCases.updateItem(
+  ) => _saveMutation(
+    _useCases.updateItem(
       id: event.id,
       content: event.content,
       currentItems: state.items,
-    );
+      folder: event.folder,
+      tags: event.tags,
+    ),
+    emit,
+    completer: event.completer,
+  );
 
-    if (result.didChange) {
-      emit(state.copyWith(items: result.items));
-      _persist(result.items);
-    }
-
-    event.completer.complete(result.didChange);
-  }
-
-  void _onClipPinToggled(
+  Future<void> _onClipPinToggled(
     ClipboardClipPinToggled event,
     Emitter<ClipboardState> emit,
-  ) {
-    final result = _useCases.togglePin(id: event.id, currentItems: state.items);
+  ) => _saveMutation(
+    _useCases.togglePin(id: event.id, currentItems: state.items),
+    emit,
+  );
 
-    if (result.didChange) {
-      emit(state.copyWith(items: result.items));
-      _persist(result.items);
+  Future<void> _onClipLockToggled(
+    ClipboardClipLockToggled event,
+    Emitter<ClipboardState> emit,
+  ) => _saveMutation(
+    _useCases.toggleLock(id: event.id, currentItems: state.items),
+    emit,
+    revokeUnlockFor: event.id,
+  );
+
+  void _onClipUnlockedForSession(
+    ClipboardClipUnlockedForSession event,
+    Emitter<ClipboardState> emit,
+  ) {
+    final hasClip = state.items.any(
+      (item) => item.id == event.id && item.isLocked,
+    );
+    if (!hasClip) {
+      return;
     }
+
+    emit(state.copyWith(unlockedClipIds: {...state.unlockedClipIds, event.id}));
   }
 
-  void _onClipDeleted(
+  Future<void> _onClipDeleted(
     ClipboardClipDeleted event,
     Emitter<ClipboardState> emit,
-  ) {
-    final result = _useCases.deleteItem(
-      id: event.id,
-      currentItems: state.items,
-    );
+  ) => _saveMutation(
+    _useCases.deleteItem(id: event.id, currentItems: state.items),
+    emit,
+    revokeUnlockFor: event.id,
+  );
 
-    if (result.didChange) {
-      emit(state.copyWith(items: result.items));
-      _persist(result.items);
+  Future<void> _saveMutation(
+    ClipboardMutationResult result,
+    Emitter<ClipboardState> emit, {
+    Completer<bool>? completer,
+    String? revokeUnlockFor,
+  }) async {
+    try {
+      if (!_historyLoaded) throw StateError('Clipboard history failed to load');
+      if (result.didChange) {
+        await _useCases.saveItems(result.items);
+        emit(
+          state.copyWith(
+            items: result.items,
+            unlockedClipIds: {...state.unlockedClipIds}
+              ..remove(revokeUnlockFor),
+          ),
+        );
+      }
+      completer?.complete(result.didChange);
+    } catch (error, stackTrace) {
+      if (completer != null) {
+        completer.completeError(error, stackTrace);
+      } else {
+        addError(error, stackTrace);
+      }
     }
-  }
-
-  void _onExternalTextObserved(
-    _ClipboardExternalTextObserved event,
-    Emitter<ClipboardState> emit,
-  ) {
-    _lastObservedClipboard = event.content;
-    final result = _useCases.addItem(
-      content: event.content,
-      currentItems: state.items,
-    );
-
-    if (result.didChange) {
-      emit(state.copyWith(items: result.items));
-      _persist(result.items);
-    }
-  }
-
-  void _startTracking() {
-    unawaited(_syncClipboard());
-
-    _poller = Timer.periodic(pollInterval, (_) {
-      unawaited(_syncClipboard());
-    });
   }
 
   Future<void> _syncClipboard() async {
+    if (_isSyncing || isClosed) return;
+    _isSyncing = true;
+    final poller = _poller;
     try {
       final normalized = _normalize(await _useCases.readClipboardText());
-
-      if (normalized == null || normalized == _lastObservedClipboard) {
-        return;
+      if (poller != _poller || isClosed) return;
+      if (normalized != null && normalized != _lastObservedClipboard) {
+        await addClip(normalized);
+        _lastObservedClipboard = normalized;
       }
-
-      if (!isClosed) {
-        add(_ClipboardExternalTextObserved(normalized));
-      }
-    } catch (_) {}
-  }
-
-  void _persist(List<ClipboardItem> items) {
-    unawaited(_useCases.saveItems(items).catchError((_) {}));
+    } catch (_) {
+      // Leave the clipboard entry eligible for retry on the next poll.
+    } finally {
+      _isSyncing = false;
+    }
   }
 
   String? _normalize(String? value) {
@@ -241,7 +381,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
 
   @override
   Future<void> close() {
-    _poller?.cancel();
+    setForeground(false);
     return super.close();
   }
 }

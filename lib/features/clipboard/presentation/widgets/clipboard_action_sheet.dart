@@ -4,7 +4,7 @@ import 'package:clips_tack/core/widgets/app_text.dart';
 import 'package:clips_tack/features/clipboard/domain/entities/clipboard_item.dart';
 import 'package:flutter/material.dart';
 
-enum ClipboardItemAction { copy, pin, delete, edit }
+enum ClipboardItemAction { copy, pin, lock, delete, edit }
 
 Future<ClipboardItemAction?> showClipboardItemActions({
   required BuildContext context,
@@ -36,6 +36,16 @@ Future<ClipboardItemAction?> showClipboardItemActions({
                 label: item.isPinned ? l10n.unpinAction : l10n.pinAction,
                 onTap: () =>
                     Navigator.of(sheetContext).pop(ClipboardItemAction.pin),
+              ),
+              _ActionTile(
+                icon: item.isLocked
+                    ? Icons.lock_open_rounded
+                    : Icons.lock_rounded,
+                label: item.isLocked
+                    ? l10n.unlockClipAction
+                    : l10n.lockClipAction,
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(ClipboardItemAction.lock),
               ),
               _ActionTile(
                 icon: Icons.edit_rounded,
