@@ -103,8 +103,7 @@ void main() {
         .firstWhere((item) => item.content.contains('+1 202 555 0199'))
         .id;
 
-    bloc.togglePin(phoneId);
-    await pumpEventQueue();
+    expect(await bloc.togglePin(phoneId), isTrue);
 
     expect(bloc.state.items.first.content, 'https://openai.com');
     expect(
@@ -113,6 +112,56 @@ void main() {
           .isPinned,
       isTrue,
     );
+  });
+
+  test('undo restores the original clip and its locked status', () async {
+    final original = ClipboardItem(
+      id: 'original',
+      content: 'Secret details',
+      createdAt: DateTime(2024),
+      isPinned: true,
+      isLocked: true,
+      folder: 'Work',
+      tags: const ['project'],
+    );
+    final repository = _FakeClipboardRepository()..savedItems = [original];
+    final bloc = ClipboardBloc(
+      useCases: _buildUseCases(repository),
+      enableClipboardTracking: false,
+    );
+    addTearDown(bloc.close);
+
+    bloc.unlockClipForSession(original.id);
+    final deleted = await bloc.deleteClip(original.id);
+    expect(deleted, original);
+    expect(repository.savedItems, isEmpty);
+
+    await bloc.addClip('Another clip');
+    expect(await bloc.restoreClip(deleted!), isTrue);
+    expect(repository.savedItems.last, original);
+    expect(bloc.state.isClipUnlocked(original), isFalse);
+    expect(await bloc.restoreClip(original), isFalse);
+  });
+
+  test('failed deletion keeps the clip and can be retried', () async {
+    final repository = _FakeClipboardRepository();
+    final bloc = ClipboardBloc(
+      useCases: _buildUseCases(repository),
+      enableClipboardTracking: false,
+    );
+    addTearDown(bloc.close);
+
+    await bloc.addClip('Original');
+    final original = bloc.state.items.single;
+    repository.rejectWrites = true;
+    await expectLater(bloc.deleteClip(original.id), throwsStateError);
+    expect(bloc.state.items.single, original);
+
+    repository.rejectWrites = false;
+    expect(await bloc.deleteClip(original.id), original);
+    await bloc.addClip(original.content);
+    expect(await bloc.restoreClip(original), isFalse);
+    expect(bloc.state.items.single.id, isNot(original.id));
   });
 
   test('editing rejects duplicate content from another clip', () async {

@@ -98,6 +98,54 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @clipFiltersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get clipFiltersTitle;
+
+  /// No description provided for @clipFiltersActiveTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters active'**
+  String get clipFiltersActiveTooltip;
+
+  /// No description provided for @clearClipFiltersAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearClipFiltersAction;
+
+  /// No description provided for @undoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undoAction;
+
+  /// No description provided for @clipActionFailedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t complete the action. Try again.'**
+  String get clipActionFailedMessage;
+
+  /// No description provided for @clipRestoredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip restored'**
+  String get clipRestoredMessage;
+
+  /// No description provided for @clipRestoreConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This clip already exists.'**
+  String get clipRestoreConflict;
+
+  /// No description provided for @clipRestoreFailedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t restore the clip.'**
+  String get clipRestoreFailedMessage;
+
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:

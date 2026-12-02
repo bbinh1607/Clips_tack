@@ -74,15 +74,17 @@ final class ClipboardClipUpdated extends ClipboardEvent {
 }
 
 final class ClipboardClipPinToggled extends ClipboardEvent {
-  const ClipboardClipPinToggled(this.id);
+  const ClipboardClipPinToggled(this.id, this.completer);
 
   final String id;
+  final Completer<bool> completer;
 }
 
 final class ClipboardClipLockToggled extends ClipboardEvent {
-  const ClipboardClipLockToggled(this.id);
+  const ClipboardClipLockToggled(this.id, this.completer);
 
   final String id;
+  final Completer<bool> completer;
 }
 
 final class ClipboardClipUnlockedForSession extends ClipboardEvent {
@@ -92,7 +94,15 @@ final class ClipboardClipUnlockedForSession extends ClipboardEvent {
 }
 
 final class ClipboardClipDeleted extends ClipboardEvent {
-  const ClipboardClipDeleted(this.id);
+  const ClipboardClipDeleted(this.id, this.completer);
 
   final String id;
+  final Completer<ClipboardItem?> completer;
+}
+
+final class ClipboardClipRestored extends ClipboardEvent {
+  const ClipboardClipRestored(this.item, this.completer);
+
+  final ClipboardItem item;
+  final Completer<bool> completer;
 }

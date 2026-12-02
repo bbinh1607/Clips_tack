@@ -36,6 +36,21 @@ class AddClipboardItem {
     return ClipboardMutationResult(didChange: true, items: nextItems);
   }
 
+  ClipboardMutationResult restore({
+    required ClipboardItem item,
+    required List<ClipboardItem> currentItems,
+  }) {
+    if (currentItems.any((current) => current.id == item.id) ||
+        _containsDuplicate(currentItems, item.content)) {
+      return ClipboardMutationResult(didChange: false, items: currentItems);
+    }
+
+    return ClipboardMutationResult(
+      didChange: true,
+      items: _sortItems([...currentItems, item]),
+    );
+  }
+
   bool _containsDuplicate(List<ClipboardItem> items, String content) {
     return items.any((item) => item.content == content);
   }

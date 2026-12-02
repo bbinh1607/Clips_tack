@@ -9,6 +9,31 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get clipFiltersTitle => 'Filters';
+
+  @override
+  String get clipFiltersActiveTooltip => 'Filters active';
+
+  @override
+  String get clearClipFiltersAction => 'Clear filters';
+
+  @override
+  String get undoAction => 'Undo';
+
+  @override
+  String get clipActionFailedMessage =>
+      'Couldn\'t complete the action. Try again.';
+
+  @override
+  String get clipRestoredMessage => 'Clip restored';
+
+  @override
+  String get clipRestoreConflict => 'This clip already exists.';
+
+  @override
+  String get clipRestoreFailedMessage => 'Couldn\'t restore the clip.';
+
+  @override
   String get appName => 'ClipStack';
 
   @override

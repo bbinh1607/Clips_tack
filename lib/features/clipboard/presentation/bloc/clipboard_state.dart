@@ -38,6 +38,13 @@ abstract class ClipboardState with _$ClipboardState {
     return !item.isLocked || unlockedClipIds.contains(item.id);
   }
 
+  ClipboardItem? itemById(String id) {
+    for (final item in items) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
   List<String> get folders {
     final seen = <String>{};
     final result = <String>[];
@@ -75,14 +82,17 @@ abstract class ClipboardState with _$ClipboardState {
     return result;
   }
 
-  List<ClipboardItem> visibleItems({required bool pinnedOnly}) {
+  List<ClipboardItem> visibleItems({required bool pinnedOnly, String? query}) {
     final source = scopedItems(pinnedOnly: pinnedOnly);
-    if (!hasSearchQuery) {
+    final effectiveQuery = query ?? searchQuery;
+    if (effectiveQuery.trim().isEmpty) {
       return source;
     }
 
     return source
-        .where((item) => isClipUnlocked(item) && item.matchesQuery(searchQuery))
+        .where(
+          (item) => isClipUnlocked(item) && item.matchesQuery(effectiveQuery),
+        )
         .toList(growable: false);
   }
 

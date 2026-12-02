@@ -1,4 +1,12 @@
 {
+  "clipFiltersTitle": "Filters",
+  "clipFiltersActiveTooltip": "Filters active",
+  "clearClipFiltersAction": "Clear filters",
+  "undoAction": "Undo",
+  "clipActionFailedMessage": "Couldn't complete the action. Try again.",
+  "clipRestoredMessage": "Clip restored",
+  "clipRestoreConflict": "This clip already exists.",
+  "clipRestoreFailedMessage": "Couldn't restore the clip.",
   "appName": "ClipStack",
   "settingsTitle": "Settings",
   "settingsTooltip": "Settings",

@@ -1,4 +1,12 @@
 {
+  "clipFiltersTitle": "Bộ lọc",
+  "clipFiltersActiveTooltip": "Đang áp dụng bộ lọc",
+  "clearClipFiltersAction": "Xoá bộ lọc",
+  "undoAction": "Hoàn tác",
+  "clipActionFailedMessage": "Không thể thực hiện thao tác. Hãy thử lại.",
+  "clipRestoredMessage": "Đã khôi phục mục",
+  "clipRestoreConflict": "Mục này đã tồn tại.",
+  "clipRestoreFailedMessage": "Không thể khôi phục mục.",
   "appName": "ClipStack",
   "settingsTitle": "Cài đặt",
   "settingsTooltip": "Cài đặt",

@@ -9,6 +9,31 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get clipFiltersTitle => 'Bộ lọc';
+
+  @override
+  String get clipFiltersActiveTooltip => 'Đang áp dụng bộ lọc';
+
+  @override
+  String get clearClipFiltersAction => 'Xoá bộ lọc';
+
+  @override
+  String get undoAction => 'Hoàn tác';
+
+  @override
+  String get clipActionFailedMessage =>
+      'Không thể thực hiện thao tác. Hãy thử lại.';
+
+  @override
+  String get clipRestoredMessage => 'Đã khôi phục mục';
+
+  @override
+  String get clipRestoreConflict => 'Mục này đã tồn tại.';
+
+  @override
+  String get clipRestoreFailedMessage => 'Không thể khôi phục mục.';
+
+  @override
   String get appName => 'ClipStack';
 
   @override

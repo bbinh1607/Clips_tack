@@ -2,36 +2,38 @@ import 'package:clips_tack/core/constants/app_constants.dart';
 import 'package:clips_tack/core/extensions/context_ext.dart';
 import 'package:clips_tack/core/widgets/app_text.dart';
 import 'package:clips_tack/features/clipboard/domain/entities/clipboard_item.dart';
+import 'package:clips_tack/features/clipboard/presentation/bloc/clipboard_bloc.dart';
 import 'package:clips_tack/features/clipboard/presentation/utils/relative_time_formatter.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 Future<void> showClipboardSearch({
   required BuildContext context,
   required SearchController searchController,
-  required List<ClipboardItem> source,
-  required Set<String> unlockedClipIds,
-  required DateTime now,
+  required bool pinnedOnly,
   required List<String> searchHistory,
   required ValueChanged<String> onSubmitSearch,
   required ValueChanged<String> onRemoveSearchHistory,
   required Future<void> Function(ClipboardItem item, Rect? sourceRect)
   onOpenItem,
 }) {
+  final bloc = context.read<ClipboardBloc>();
   return Navigator.of(context, rootNavigator: true).push<void>(
     PageRouteBuilder<void>(
       opaque: true,
       transitionDuration: AppDuration.clipExpand,
       reverseTransitionDuration: AppDuration.clipCollapse,
       pageBuilder: (context, animation, secondaryAnimation) {
-        return _ClipboardSearchScreen(
-          searchController: searchController,
-          source: source,
-          unlockedClipIds: unlockedClipIds,
-          now: now,
-          searchHistory: searchHistory,
-          onSubmitSearch: onSubmitSearch,
-          onRemoveSearchHistory: onRemoveSearchHistory,
-          onOpenItem: onOpenItem,
+        return BlocProvider.value(
+          value: bloc,
+          child: _ClipboardSearchScreen(
+            searchController: searchController,
+            pinnedOnly: pinnedOnly,
+            searchHistory: searchHistory,
+            onSubmitSearch: onSubmitSearch,
+            onRemoveSearchHistory: onRemoveSearchHistory,
+            onOpenItem: onOpenItem,
+          ),
         );
       },
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -64,6 +66,8 @@ class ClipboardListHeader extends StatelessWidget {
     required this.helper,
     required this.countLabel,
     required this.onOpenSearch,
+    required this.hasMetadataFilter,
+    required this.onOpenFilters,
     super.key,
   });
 
@@ -73,6 +77,8 @@ class ClipboardListHeader extends StatelessWidget {
   final String helper;
   final String countLabel;
   final VoidCallback onOpenSearch;
+  final bool hasMetadataFilter;
+  final VoidCallback onOpenFilters;
 
   @override
   Widget build(BuildContext context) {
@@ -97,15 +103,23 @@ class ClipboardListHeader extends StatelessWidget {
             controller: searchController,
             hintText: l10n.searchClipboardPlaceholder,
             leading: const Icon(Icons.search_rounded),
-            trailing: hasSearchQuery
-                ? [
-                    IconButton(
-                      tooltip: l10n.clearSearchTooltip,
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: searchController.clear,
-                    ),
-                  ]
-                : null,
+            trailing: [
+              if (hasSearchQuery)
+                IconButton(
+                  tooltip: l10n.clearSearchTooltip,
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: searchController.clear,
+                ),
+              IconButton(
+                tooltip: hasMetadataFilter
+                    ? l10n.clipFiltersActiveTooltip
+                    : l10n.clipFiltersTitle,
+                isSelected: hasMetadataFilter,
+                icon: const Icon(Icons.filter_alt_outlined),
+                selectedIcon: const Icon(Icons.filter_alt_rounded),
+                onPressed: onOpenFilters,
+              ),
+            ],
             elevation: const WidgetStatePropertyAll(0),
             backgroundColor: WidgetStatePropertyAll(searchFill),
             surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -159,9 +173,7 @@ class ClipboardListHeader extends StatelessWidget {
 class _ClipboardSearchScreen extends StatefulWidget {
   const _ClipboardSearchScreen({
     required this.searchController,
-    required this.source,
-    required this.unlockedClipIds,
-    required this.now,
+    required this.pinnedOnly,
     required this.searchHistory,
     required this.onSubmitSearch,
     required this.onRemoveSearchHistory,
@@ -169,9 +181,7 @@ class _ClipboardSearchScreen extends StatefulWidget {
   });
 
   final SearchController searchController;
-  final List<ClipboardItem> source;
-  final Set<String> unlockedClipIds;
-  final DateTime now;
+  final bool pinnedOnly;
   final List<String> searchHistory;
   final ValueChanged<String> onSubmitSearch;
   final ValueChanged<String> onRemoveSearchHistory;
@@ -322,9 +332,7 @@ class _ClipboardSearchScreenState extends State<_ClipboardSearchScreen> {
             Expanded(
               child: _SearchBody(
                 query: query,
-                source: widget.source,
-                unlockedClipIds: widget.unlockedClipIds,
-                now: widget.now,
+                pinnedOnly: widget.pinnedOnly,
                 searchHistory: _searchHistory,
                 onSelectHistory: _selectHistory,
                 onRemoveHistory: _removeHistory,
@@ -341,9 +349,7 @@ class _ClipboardSearchScreenState extends State<_ClipboardSearchScreen> {
 class _SearchBody extends StatelessWidget {
   const _SearchBody({
     required this.query,
-    required this.source,
-    required this.unlockedClipIds,
-    required this.now,
+    required this.pinnedOnly,
     required this.searchHistory,
     required this.onSelectHistory,
     required this.onRemoveHistory,
@@ -351,9 +357,7 @@ class _SearchBody extends StatelessWidget {
   });
 
   final String query;
-  final List<ClipboardItem> source;
-  final Set<String> unlockedClipIds;
-  final DateTime now;
+  final bool pinnedOnly;
   final List<String> searchHistory;
   final ValueChanged<String> onSelectHistory;
   final ValueChanged<String> onRemoveHistory;
@@ -384,13 +388,9 @@ class _SearchBody extends StatelessWidget {
       );
     }
 
-    final results = source
-        .where(
-          (item) =>
-              (!item.isLocked || unlockedClipIds.contains(item.id)) &&
-              item.matchesQuery(query),
-        )
-        .toList(growable: false);
+    final state = context.watch<ClipboardBloc>().state;
+    final results = state.visibleItems(pinnedOnly: pinnedOnly, query: query);
+    final now = DateTime.now();
 
     if (results.isEmpty) {
       return _SearchEmptyResult(message: context.l10n.noSearchResultsMessage);
@@ -407,7 +407,7 @@ class _SearchBody extends StatelessWidget {
         for (final item in results)
           _SearchResultTile(
             item: item,
-            isUnlocked: !item.isLocked || unlockedClipIds.contains(item.id),
+            isUnlocked: state.isClipUnlocked(item),
             relativeTime: formatRelativeTime(context, item.createdAt, now),
             onTap: () => onOpenItem(item),
           ),

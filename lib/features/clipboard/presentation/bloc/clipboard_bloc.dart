@@ -70,6 +70,17 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
         _onClipUnlockedForSession(event, emit);
       case ClipboardClipDeleted():
         await _onClipDeleted(event, emit);
+      case ClipboardClipRestored():
+        await _completeMutation(
+          event.completer,
+          () => _saveMutation(
+            _useCases.addItem.restore(
+              item: event.item,
+              currentItems: state.items,
+            ),
+            emit,
+          ),
+        );
     }
   }
 
@@ -158,20 +169,32 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     return completer.future;
   }
 
-  void togglePin(String id) {
-    add(ClipboardClipPinToggled(id));
+  Future<bool> togglePin(String id) {
+    final completer = Completer<bool>();
+    add(ClipboardClipPinToggled(id, completer));
+    return completer.future;
   }
 
-  void toggleLock(String id) {
-    add(ClipboardClipLockToggled(id));
+  Future<bool> toggleLock(String id) {
+    final completer = Completer<bool>();
+    add(ClipboardClipLockToggled(id, completer));
+    return completer.future;
   }
 
   void unlockClipForSession(String id) {
     add(ClipboardClipUnlockedForSession(id));
   }
 
-  void deleteClip(String id) {
-    add(ClipboardClipDeleted(id));
+  Future<ClipboardItem?> deleteClip(String id) {
+    final completer = Completer<ClipboardItem?>();
+    add(ClipboardClipDeleted(id, completer));
+    return completer.future;
+  }
+
+  Future<bool> restoreClip(ClipboardItem item) {
+    final completer = Completer<bool>();
+    add(ClipboardClipRestored(item, completer));
+    return completer.future;
   }
 
   Future<void> _onStarted(
@@ -198,24 +221,14 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     ClipboardFolderFilterChanged event,
     Emitter<ClipboardState> emit,
   ) {
-    final nextFolder =
-        state.activeFolder.toLowerCase() == event.folder.trim().toLowerCase()
-        ? ''
-        : event.folder.trim();
-
-    emit(state.copyWith(selectedFolder: nextFolder));
+    emit(state.copyWith(selectedFolder: event.folder.trim()));
   }
 
   void _onTagFilterChanged(
     ClipboardTagFilterChanged event,
     Emitter<ClipboardState> emit,
   ) {
-    final nextTag =
-        state.activeTag.toLowerCase() == event.tag.trim().toLowerCase()
-        ? ''
-        : event.tag.trim();
-
-    emit(state.copyWith(selectedTag: nextTag));
+    emit(state.copyWith(selectedTag: event.tag.trim()));
   }
 
   void _onMetadataFiltersCleared(
@@ -240,14 +253,15 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     ClipboardClipCopied event,
     Emitter<ClipboardState> emit,
   ) async {
-    final normalized = _normalize(event.item.content);
-
-    if (normalized == null) {
-      event.completer.complete();
-      return;
-    }
-
     try {
+      final item = state.itemById(event.item.id);
+      if (item == null || !state.isClipUnlocked(item)) {
+        throw StateError('Clip is unavailable');
+      }
+      final normalized = _normalize(item.content);
+      if (normalized == null) {
+        throw StateError('Clip is empty');
+      }
       await _useCases.writeClipboardText(normalized);
       _lastObservedClipboard = normalized;
       event.completer.complete();
@@ -259,48 +273,59 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
   Future<void> _onClipAdded(
     ClipboardClipAdded event,
     Emitter<ClipboardState> emit,
-  ) => _saveMutation(
-    _useCases.addItem(
-      content: event.content,
-      currentItems: state.items,
-      folder: event.folder,
-      tags: event.tags,
+  ) => _completeMutation(
+    event.completer,
+    () => _saveMutation(
+      _useCases.addItem(
+        content: event.content,
+        currentItems: state.items,
+        folder: event.folder,
+        tags: event.tags,
+      ),
+      emit,
     ),
-    emit,
-    completer: event.completer,
   );
 
   Future<void> _onClipUpdated(
     ClipboardClipUpdated event,
     Emitter<ClipboardState> emit,
-  ) => _saveMutation(
-    _useCases.updateItem(
-      id: event.id,
-      content: event.content,
-      currentItems: state.items,
-      folder: event.folder,
-      tags: event.tags,
+  ) => _completeMutation(
+    event.completer,
+    () => _saveMutation(
+      _useCases.updateItem(
+        id: event.id,
+        content: event.content,
+        currentItems: state.items,
+        folder: event.folder,
+        tags: event.tags,
+      ),
+      emit,
     ),
-    emit,
-    completer: event.completer,
   );
 
   Future<void> _onClipPinToggled(
     ClipboardClipPinToggled event,
     Emitter<ClipboardState> emit,
-  ) => _saveMutation(
-    _useCases.togglePin(id: event.id, currentItems: state.items),
-    emit,
+  ) => _completeMutation(
+    event.completer,
+    () => _saveMutation(
+      _useCases.togglePin(id: event.id, currentItems: state.items),
+      emit,
+    ),
   );
 
   Future<void> _onClipLockToggled(
     ClipboardClipLockToggled event,
     Emitter<ClipboardState> emit,
-  ) => _saveMutation(
-    _useCases.toggleLock(id: event.id, currentItems: state.items),
-    emit,
-    revokeUnlockFor: event.id,
-  );
+  ) => _completeMutation(event.completer, () async {
+    final item = state.itemById(event.id);
+    if (item == null || !state.isClipUnlocked(item)) return false;
+    return _saveMutation(
+      _useCases.toggleLock(id: event.id, currentItems: state.items),
+      emit,
+      revokeUnlockFor: event.id,
+    );
+  });
 
   void _onClipUnlockedForSession(
     ClipboardClipUnlockedForSession event,
@@ -319,37 +344,43 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
   Future<void> _onClipDeleted(
     ClipboardClipDeleted event,
     Emitter<ClipboardState> emit,
-  ) => _saveMutation(
-    _useCases.deleteItem(id: event.id, currentItems: state.items),
-    emit,
-    revokeUnlockFor: event.id,
-  );
+  ) => _completeMutation(event.completer, () async {
+    final item = state.itemById(event.id);
+    if (item == null) return null;
+    final didDelete = await _saveMutation(
+      _useCases.deleteItem(id: event.id, currentItems: state.items),
+      emit,
+      revokeUnlockFor: event.id,
+    );
+    return didDelete ? item : null;
+  });
 
-  Future<void> _saveMutation(
+  Future<bool> _saveMutation(
     ClipboardMutationResult result,
     Emitter<ClipboardState> emit, {
-    Completer<bool>? completer,
     String? revokeUnlockFor,
   }) async {
+    if (!_historyLoaded) throw StateError('Clipboard history failed to load');
+    if (!result.didChange) return false;
+
+    await _useCases.saveItems(result.items);
+    emit(
+      state.copyWith(
+        items: result.items,
+        unlockedClipIds: {...state.unlockedClipIds}..remove(revokeUnlockFor),
+      ),
+    );
+    return true;
+  }
+
+  Future<void> _completeMutation<T>(
+    Completer<T> completer,
+    Future<T> Function() mutate,
+  ) async {
     try {
-      if (!_historyLoaded) throw StateError('Clipboard history failed to load');
-      if (result.didChange) {
-        await _useCases.saveItems(result.items);
-        emit(
-          state.copyWith(
-            items: result.items,
-            unlockedClipIds: {...state.unlockedClipIds}
-              ..remove(revokeUnlockFor),
-          ),
-        );
-      }
-      completer?.complete(result.didChange);
+      completer.complete(await mutate());
     } catch (error, stackTrace) {
-      if (completer != null) {
-        completer.completeError(error, stackTrace);
-      } else {
-        addError(error, stackTrace);
-      }
+      completer.completeError(error, stackTrace);
     }
   }
 

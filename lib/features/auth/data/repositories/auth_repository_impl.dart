@@ -98,7 +98,7 @@ class AuthRepositoryImpl with BaseRepository implements AuthRepository {
         return existingUser;
       }
 
-      return _userDataSource.createUser(user);
+      return await _userDataSource.createUser(user);
     } catch (_) {
       return user;
     }

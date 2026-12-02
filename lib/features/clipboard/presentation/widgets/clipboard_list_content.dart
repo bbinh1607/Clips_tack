@@ -35,7 +35,7 @@ class ClipboardListContent extends StatelessWidget {
   final Future<void> Function(ClipboardItem item, Rect? sourceRect) onOpenItem;
   final Future<void> Function(ClipboardItem item) onShowItemActions;
   final Future<void> Function(ClipboardItem item) onCopyItem;
-  final void Function(ClipboardItem item) onTogglePin;
+  final Future<void> Function(ClipboardItem item) onTogglePin;
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +80,7 @@ class ClipboardListContent extends StatelessWidget {
             if (direction == DismissDirection.startToEnd) {
               await onCopyItem(item);
             } else {
-              onTogglePin(item);
+              await onTogglePin(item);
             }
 
             return false;
